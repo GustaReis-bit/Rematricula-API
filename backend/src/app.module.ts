@@ -29,6 +29,8 @@ import { UsuarioModule } from './modules/usuario/usuario.module';
         // Cria/ajusta as tabelas automaticamente. Use só em desenvolvimento.
         synchronize: config.get('DB_SYNC', 'false') === 'true',
         logging: config.get('DB_LOGGING', 'false') === 'true',
+        // Sem isso, uma rede instável faz a requisição ficar pendurada para sempre esperando o banco
+        extra: { connectionTimeoutMillis: 10_000 },
       }),
     }),
 

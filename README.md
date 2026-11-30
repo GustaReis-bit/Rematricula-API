@@ -1,153 +1,61 @@
-# Rematrícula API
+# Rematrícula
 
-API REST para o processo de **rematrícula acadêmica**: cadastro de cursos, disciplinas, pré-requisitos, turmas e alunos, e matrícula de alunos em turmas, com validação das regras de negócio.
+Sistema de **rematrícula acadêmica**: o aluno vê as turmas abertas do seu curso e monta a grade. O sistema verifica pré-requisitos, vagas e choques de horário.
 
-**Stack:** NestJS 10 · TypeORM · PostgreSQL (Supabase) · JWT (Passport) · Swagger · class-validator
+| Pasta | O que é | Stack |
+|---|---|---|
+| [`backend/`](backend/README.md) | API REST com Swagger | NestJS · TypeORM · PostgreSQL (Supabase) · JWT |
+| [`frontend/`](frontend/README.md) | Portal web | React 19 · Vite · TypeScript · Tailwind CSS · TanStack Query |
 
 ---
 
-## Como rodar
+## Rodando tudo
 
-### 1. Pré-requisitos
-- Node.js 20+
-- Um banco PostgreSQL. O projeto usa o **Supabase**, mas qualquer Postgres funciona.
+**Pré-requisitos:** Node.js 20+ e um banco PostgreSQL (o projeto usa o Supabase).
 
-### 2. Instalação
 ```bash
-npm install
-cp .env.example .env
+# 1. Dependências dos dois projetos
+npm run install:all
+
+# 2. Variáveis de ambiente
+cp backend/.env.example backend/.env      # preencha DATABASE_URL e JWT_SECRET
+cp frontend/.env.example frontend/.env    # opcional: URL da API (padrão localhost:3000)
+
+# 3. Em um terminal: a API
+npm run dev:backend                       # http://localhost:3000 · Swagger em /docs
+
+# 4. Em outro terminal: o front
+npm run dev:frontend                      # http://localhost:5173
+
+# 5. (Opcional) Dados de demonstração, com a API rodando
+npm run seed:demo
 ```
 
-### 3. Configurar o `.env`
-
-| Variável | Obrigatória | Descrição |
-|---|---|---|
-| `DATABASE_URL` | ✅ | Connection string do Postgres. No Supabase: *Project Settings → Database → Connection string → URI*. |
-| `JWT_SECRET` | ✅ | Segredo para assinar os tokens (mínimo de 32 caracteres). Gere um com `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. |
-| `JWT_EXPIRES_IN` | | Validade do token (padrão `1h`). |
-| `DB_SSL` | | `true` para o Supabase (padrão), `false` para Postgres local. |
-| `DB_SYNC` | | `true` cria e atualiza as tabelas automaticamente. **Use só em desenvolvimento.** |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | | Admin criado automaticamente na 1ª inicialização, se ainda não existir nenhum. |
-| `PERIODO_LETIVO_ATUAL` | | Ex.: `2026.1`. Se definido, só aceita matrículas em turmas desse período. |
-| `CORS_ORIGIN` | | Origem liberada para um front-end (padrão `*`). |
-| `PORT` | | Porta da API (padrão `3000`). |
-
-A API **não inicia** sem `DATABASE_URL` e `JWT_SECRET`, e mostra uma mensagem clara dizendo o que falta.
-
-### 4. Executar
-```bash
-npm run start:dev   # desenvolvimento, com reload automático
-npm run typecheck   # checagem de tipos sem gerar build
-npm run build       # compila para dist/
-npm start           # roda a versão compilada (produção)
-```
-
-Swagger: **http://localhost:3000/docs**
+Com os dados de demonstração, entre no front como `maria@aluno.com` / `Aluno@12345`.
 
 ---
 
-## Autenticação e perfis
+## Funcionalidades
 
-Todas as rotas exigem token JWT, **exceto** `POST /auth/login`.
+**Portal do aluno** (front-end)
+- Login com redirecionamento por perfil
+- Rematrícula: turmas do curso por período, com vagas em tempo real e o status de cada turma (disponível, pré-requisito pendente, sem vagas, choque de horário, já aprovado...)
+- Matricular e cancelar com um clique; a grade semanal se monta ao lado
+- Histórico por período com resumo (aprovações, carga horária concluída)
 
-| Perfil | Como é criado | O que pode fazer |
-|---|---|---|
-| `admin` | Automaticamente pelo `.env`, ou por outro admin (`POST /admins`) | Cadastra cursos, disciplinas, pré-requisitos, turmas e alunos; lança o resultado das matrículas |
-| `aluno` | Pelo admin (`POST /alunos`) | Consulta cursos, disciplinas e turmas; matricula-se, consulta o próprio histórico e cancela matrículas em curso |
+**Administração** (por enquanto pelo Swagger; o painel web é a próxima etapa)
+- Cadastro de cursos, disciplinas, pré-requisitos, turmas e alunos
+- Lançamento do resultado das matrículas (aprovado/reprovado)
 
-As senhas são guardadas com **bcrypt** e nunca aparecem nas respostas.
-
----
-
-## Regras da matrícula (`POST /matriculas`)
-
-Ao se matricular em uma turma, a API valida, nesta ordem:
-
-1. **Período aberto:** se `PERIODO_LETIVO_ATUAL` estiver definido, a turma precisa ser desse período.
-2. **Curso:** a disciplina precisa pertencer ao curso do aluno.
-3. **Duplicidade:** o aluno não pode já ter sido aprovado na disciplina, nem estar cursando outra turma dela.
-4. **Pré-requisitos:** todas as disciplinas exigidas precisam estar com situação `APROVADO`.
-5. **Vagas:** a turma precisa ter vaga. A verificação usa um *lock* no banco, então dois alunos não conseguem ocupar a última vaga ao mesmo tempo.
-6. **Horário:** não pode haver choque com outra turma em curso no mesmo período, dia e faixa de horário.
-
-Ciclo de vida da matrícula: `MATRICULADO` → (admin lança) → `APROVADO` ou `REPROVADO`.
-Só matrículas `MATRICULADO` podem ser canceladas.
-
----
-
-## Endpoints
-
-| Método | Rota | Perfil | Descrição |
-|---|---|---|---|
-| POST | `/auth/login` | público | Login, retorna `access_token` |
-| GET | `/auth/me` | todos | Dados do token |
-| POST · GET | `/admins` | admin | Cadastra ou lista administradores |
-| GET | `/alunos/me` | aluno | Dados do aluno logado |
-| POST · GET · GET/:id · PATCH · DELETE | `/alunos` | admin | CRUD de alunos (`?cursoId=`) |
-| GET · GET/:id | `/cursos` | todos | Lista ou detalha cursos |
-| POST · PATCH · DELETE | `/cursos` | admin | Gerencia cursos |
-| GET · GET/:id | `/disciplinas` | todos | Lista (`?cursoId=`) ou detalha, com pré-requisitos |
-| POST · PATCH · DELETE | `/disciplinas` | admin | Gerencia disciplinas |
-| GET | `/prerequisitos` | todos | Lista (`?disciplinaId=`) |
-| POST · DELETE | `/prerequisitos` | admin | Gerencia pré-requisitos; bloqueia ciclos |
-| GET · GET/:id | `/turmas` | todos | Lista (`?periodoLetivo=&disciplinaId=&cursoId=`) com vagas disponíveis |
-| POST · PATCH · DELETE | `/turmas` | admin | Gerencia turmas |
-| POST | `/matriculas` | aluno | Matricula-se em uma turma |
-| GET | `/matriculas/me` | aluno | Histórico do aluno |
-| GET | `/matriculas` | admin | Lista (`?alunoId=&turmaId=&situacao=&periodoLetivo=`) |
-| PATCH | `/matriculas/:id/situacao` | admin | Lança `APROVADO`, `REPROVADO` ou `MATRICULADO` |
-| DELETE | `/matriculas/:id` | aluno · admin | Cancela uma matrícula em curso |
-
-Códigos de resposta: `400` dados inválidos ou regra violada · `401` sem token ou token inválido · `403` sem permissão · `404` não encontrado · `409` conflito (duplicado, sem vagas, choque de horário, registro com vínculos).
-
----
-
-## Roteiro de teste no Swagger
-
-1. `POST /auth/login` com o admin do `.env`. Copie o `access_token`, clique em **Authorize** e cole o token.
-2. `POST /cursos` → `{ "nome": "Engenharia de Software", "sigla": "ES" }`
-3. `POST /disciplinas` → crie `MAT101` e `MAT102` com o `cursoId` do passo 2.
-4. `POST /prerequisitos` → `{ "disciplinaId": <MAT102>, "requisitoId": <MAT101> }`
-5. `POST /turmas` → uma turma de MAT101 (ex.: `2025.2`) e uma de MAT102 (`2026.1`).
-6. `POST /alunos` → `{ "nome": "Maria", "email": "maria@aluno.com", "senha": "Aluno@12345", "ra": "2023001", "cursoId": 1 }`
-7. Clique em **Authorize → Logout**, faça login como a aluna e autorize com o token dela.
-8. `POST /matriculas` na turma de MAT102 → **400** (pré-requisito pendente).
-9. `POST /matriculas` na turma de MAT101 → **201**.
-10. Volte para o token do admin → `PATCH /matriculas/{id}/situacao` → `{ "situacao": "APROVADO" }`
-11. Volte para o token da aluna → `POST /matriculas` em MAT102 → **201**. 🎉
+Detalhes da API, regras de negócio e endpoints: [backend/README.md](backend/README.md).
 
 ---
 
 ## Estrutura
 
 ```
-src/
-├── main.ts                     # bootstrap: validação, serialização, Swagger, CORS
-├── app.module.ts               # banco, guards globais (JWT + Roles)
-├── config/env.validation.ts    # valida o .env na inicialização
-├── common/
-│   ├── decorators/             # @Public(), @Roles(), @CurrentUser()
-│   ├── guards/                 # JwtAuthGuard, RolesGuard
-│   ├── filters/                # erros do Postgres → 409/400
-│   ├── enums/ · interfaces/
-└── modules/
-    ├── auth/                   # login e estratégia JWT
-    ├── usuario/                # credenciais (admin e aluno) + /admins
-    ├── aluno/ · curso/ · disciplina/ · prerequisito/ · turma/
-    └── matricula/              # regras de rematrícula
+.
+├── backend/     # API NestJS (src/, scripts/seed-demo.mjs)
+├── frontend/    # React + Vite (src/pages, src/lib, src/hooks)
+└── package.json # atalhos para rodar os dois projetos a partir da raiz
 ```
-
-### Modelo de dados
-
-```
-usuarios 1──1 alunos N──1 cursos 1──N disciplinas 1──N turmas
-                 │                        │  ▲              │
-                 │                        └──┘ pre_requisitos│
-                 └──────────N matriculas N───────────────────┘
-```
-
----
-
-## Observação sobre o banco
-
-As tabelas da versão 2 usam nomes no plural (`usuarios`, `alunos`, `cursos`, `disciplinas`, `pre_requisitos`, `turmas`, `matriculas`). As tabelas da versão antiga (`admin`, `aluno`, `curso`, `disciplina`, `turma`, `matricula_aluno`, `pre_requisito`) não são mais usadas e podem ser apagadas no SQL Editor do Supabase.

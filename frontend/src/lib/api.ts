@@ -1,0 +1,64 @@
+const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:3000'
+const TOKEN_KEY = 'rematricula.token'
+/** Um pouco acima do tempo limite de conexão ao banco na API (10s), para a API responder primeiro. */
+const TEMPO_LIMITE_MS = 15_000
+
+export const tokenStorage = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+}
+
+/** Erro vindo da API, já com a mensagem pronta para mostrar ao usuário. */
+export class ApiError extends Error {
+  status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+let onUnauthorized: (() => void) | null = null
+
+/** Chamado quando a API responde 401 com um token salvo (sessão expirada). */
+export function setUnauthorizedHandler(handler: () => void) {
+  onUnauthorized = handler
+}
+
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
+
+export async function api<T>(path: string, options: { method?: Method; body?: unknown } = {}): Promise<T> {
+  const token = tokenStorage.get()
+
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method: options.method ?? 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
+    })
+  } catch (erro) {
+    if (erro instanceof DOMException && erro.name === 'TimeoutError') {
+      throw new ApiError(0, 'A API demorou demais para responder. Verifique sua conexão com a internet e tente novamente.')
+    }
+    throw new ApiError(0, 'Não foi possível conectar à API. Verifique se o back-end está rodando.')
+  }
+
+  if (response.status === 204) return undefined as T
+
+  const data = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    const raw = data?.message
+    const message = Array.isArray(raw) ? raw.join('; ') : (raw ?? `Erro ${response.status}`)
+    if (response.status === 401 && token && path !== '/auth/login') onUnauthorized?.()
+    throw new ApiError(response.status, message)
+  }
+
+  return data as T
+}

@@ -1,94 +1,181 @@
 import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
-  BadRequestException,
-  ForbiddenException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-
-import { MatriculaAluno } from './matricula.entity';
+import { ConfigService } from '@nestjs/config';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, EntityManager, FindOptionsWhere, Repository } from 'typeorm';
+import { Role } from '../../common/enums/role.enum';
+import { AuthUser } from '../../common/interfaces/auth-user.interface';
 import { Aluno } from '../aluno/aluno.entity';
+import { PreRequisito } from '../prerequisito/prerequisito.entity';
 import { Turma } from '../turma/turma.entity';
-import { Disciplina } from '../disciplina/disciplina.entity';
+import { FiltroMatriculaDto } from './dto/matricula.dto';
+import { Matricula } from './matricula.entity';
+import { SituacaoMatricula } from './situacao-matricula.enum';
 
 @Injectable()
 export class MatriculaService {
   constructor(
-    @InjectRepository(MatriculaAluno) private repo: Repository<MatriculaAluno>,
-    @InjectRepository(Aluno) private alunoRepo: Repository<Aluno>,
-    @InjectRepository(Turma) private turmaRepo: Repository<Turma>,
-    @InjectRepository(Disciplina) private disciplinaRepo: Repository<Disciplina>,
+    @InjectRepository(Matricula) private readonly repo: Repository<Matricula>,
+    @InjectDataSource() private readonly dataSource: DataSource,
+    private readonly config: ConfigService,
   ) {}
 
-  async enroll(alunoId: number, turmaId: number) {
-    const aluno = await this.alunoRepo.findOneBy({ id: alunoId });
+  /**
+   * Matricula o aluno na turma, validando todas as regras de rematrícula.
+   * Roda em transação com lock na turma para que duas pessoas não ocupem a última vaga ao mesmo tempo.
+   */
+  async matricular(alunoId: number, turmaId: number) {
+    const id = await this.dataSource.transaction(async (manager) => {
+      const turma = await this.lockTurma(manager, turmaId);
+      const aluno = await manager.findOne(Aluno, { where: { id: alunoId }, relations: { curso: true } });
+      if (!aluno) throw new NotFoundException('Aluno não encontrado');
 
-    const turma = await this.turmaRepo.findOne({
-      where: { id: turmaId },
-      relations: ['disciplina', 'disciplina.prerequisitos'],
-    });
+      const disciplina = turma.disciplina;
 
-    if (!aluno) throw new NotFoundException('Aluno não encontrado');
-    if (!turma) throw new NotFoundException('Turma não encontrada');
-
-    const disciplina = turma.disciplina;
-    if (!disciplina)
-      throw new BadRequestException('Turma não possui disciplina vinculada');
-
-    const prerequisitos = disciplina.prerequisitos || [];
-
-    if (prerequisitos.length > 0) {
-      const matriculasAluno = await this.repo.find({
-        where: { aluno: { id: alunoId } },
-        relations: ['turma', 'turma.disciplina'],
-      });
-
-      const disciplinasAprovadasIds = matriculasAluno
-        .filter((m) => m.situacao === 'aprovado')
-        .map((m) => m.turma.disciplina.id);
-
-      const naoCumpridos = prerequisitos.filter(
-        (p) => !disciplinasAprovadasIds.includes(p.id),
-      );
-
-      if (naoCumpridos.length > 0) {
-        const nomes = naoCumpridos.map((p) => p.nome).join(', ');
+      // 1. Período de rematrícula aberto (opcional, via .env)
+      const periodoAtual = this.config.get<string>('PERIODO_LETIVO_ATUAL');
+      if (periodoAtual && turma.periodoLetivo !== periodoAtual) {
         throw new BadRequestException(
-          `Não é possível cursar "${disciplina.nome}". Pré-requisitos pendentes: ${nomes}`,
+          `A rematrícula está aberta apenas para ${periodoAtual}; esta turma é de ${turma.periodoLetivo}`,
         );
       }
-    }
 
-    
+      // 2. Disciplina do curso do aluno
+      if (disciplina.curso.id !== aluno.curso.id) {
+        throw new BadRequestException(`${disciplina.codigo} não pertence ao curso ${aluno.curso.sigla}`);
+      }
 
-    return this.repo.save(Object.assign(new MatriculaAluno(),{
-      aluno,
-      turma,
-      situacao: 'matriculado',
-    }));
+      const historico = await manager.find(Matricula, {
+        where: { aluno: { id: alunoId } },
+        relations: { turma: { disciplina: true } },
+      });
+      const mesmaDisciplina = historico.filter((m) => m.turma.disciplina.id === disciplina.id);
+
+      // 3. Já aprovado / já cursando / já passou por esta turma
+      if (mesmaDisciplina.some((m) => m.situacao === SituacaoMatricula.APROVADO)) {
+        throw new ConflictException(`Você já foi aprovado em ${disciplina.codigo}`);
+      }
+      if (mesmaDisciplina.some((m) => m.situacao === SituacaoMatricula.MATRICULADO)) {
+        throw new ConflictException(`Você já está matriculado em uma turma de ${disciplina.codigo}`);
+      }
+      if (mesmaDisciplina.some((m) => m.turma.id === turma.id)) {
+        throw new ConflictException('Você já possui registro nesta turma');
+      }
+
+      // 4. Pré-requisitos aprovados
+      const prerequisitos = await manager.find(PreRequisito, {
+        where: { disciplina: { id: disciplina.id } },
+        relations: { requisito: true },
+      });
+      const aprovadas = new Set(
+        historico.filter((m) => m.situacao === SituacaoMatricula.APROVADO).map((m) => m.turma.disciplina.id),
+      );
+      const pendentes = prerequisitos.filter((p) => !aprovadas.has(p.requisito.id));
+      if (pendentes.length > 0) {
+        const lista = pendentes.map((p) => `${p.requisito.codigo} - ${p.requisito.nome}`).join(', ');
+        throw new BadRequestException(`Pré-requisitos não cumpridos para ${disciplina.codigo}: ${lista}`);
+      }
+
+      // 5. Vagas
+      const ocupadas = await manager.count(Matricula, { where: { turma: { id: turma.id } } });
+      if (ocupadas >= turma.vagas) {
+        throw new ConflictException('Turma sem vagas disponíveis');
+      }
+
+      // 6. Choque de horário com outras turmas em curso no mesmo período
+      const conflito = historico.find(
+        (m) =>
+          m.situacao === SituacaoMatricula.MATRICULADO &&
+          m.turma.periodoLetivo === turma.periodoLetivo &&
+          m.turma.diaSemana === turma.diaSemana &&
+          m.turma.horaInicio < turma.horaFim &&
+          turma.horaInicio < m.turma.horaFim,
+      );
+      if (conflito) {
+        throw new ConflictException(
+          `Choque de horário com ${conflito.turma.disciplina.codigo} ` +
+            `(${conflito.turma.diaSemana} ${conflito.turma.horaInicio}-${conflito.turma.horaFim})`,
+        );
+      }
+
+      const matricula = await manager.save(
+        manager.create(Matricula, { aluno, turma, situacao: SituacaoMatricula.MATRICULADO }),
+      );
+      return matricula.id;
+    });
+
+    return this.findOne(id);
   }
 
-  findByAluno(alunoId: number) {
+  findDoAluno(alunoId: number) {
     return this.repo.find({
       where: { aluno: { id: alunoId } },
-      relations: ['turma', 'turma.disciplina'],
+      relations: { turma: { disciplina: true } },
+      order: { turma: { periodoLetivo: 'DESC' }, dataMatricula: 'DESC' },
     });
   }
 
-  async deleteMatricula(id: string, alunoId: number) {
-    const matricula = await this.repo.findOne({
-      where: { id: Number(id) },
-      relations: ['aluno'],
+  findAll(filtro: FiltroMatriculaDto) {
+    const where: FindOptionsWhere<Matricula> = {};
+    if (filtro.alunoId) where.aluno = { id: filtro.alunoId };
+    if (filtro.situacao) where.situacao = filtro.situacao;
+    if (filtro.turmaId || filtro.periodoLetivo) {
+      where.turma = { id: filtro.turmaId, periodoLetivo: filtro.periodoLetivo };
+    }
+    return this.repo.find({
+      where,
+      relations: { aluno: true, turma: { disciplina: true } },
+      order: { dataMatricula: 'DESC' },
     });
+  }
 
-    if (!matricula) throw new NotFoundException('Matrícula não encontrada');
+  async findOne(id: number) {
+    const matricula = await this.repo.findOne({
+      where: { id },
+      relations: { aluno: true, turma: { disciplina: true } },
+    });
+    if (!matricula) throw new NotFoundException(`Matrícula ${id} não encontrada`);
+    return matricula;
+  }
 
-    if (matricula.aluno.id !== alunoId)
-      throw new ForbiddenException('Você não pode remover matrícula de outro aluno');
+  /** Admin lança o resultado (APROVADO / REPROVADO) ou reabre (MATRICULADO). */
+  async atualizarSituacao(id: number, situacao: SituacaoMatricula) {
+    const matricula = await this.findOne(id);
+    matricula.situacao = situacao;
+    await this.repo.save(matricula);
+    return this.findOne(id);
+  }
 
-    await this.repo.remove(matricula);
+  /** Aluno cancela a própria matrícula em curso; admin pode cancelar qualquer uma em curso. */
+  async cancelar(id: number, user: AuthUser) {
+    const matricula = await this.findOne(id);
+    if (user.role === Role.ALUNO && matricula.aluno.id !== user.alunoId) {
+      throw new ForbiddenException('Você não pode cancelar a matrícula de outro aluno');
+    }
+    if (matricula.situacao !== SituacaoMatricula.MATRICULADO) {
+      throw new BadRequestException(`Matrícula com situação ${matricula.situacao} não pode ser cancelada`);
+    }
+    await this.repo.delete(id);
+  }
 
-    return { message: 'Matrícula removida com sucesso' };
+  /** Trava a linha da turma até o fim da transação (SELECT ... FOR UPDATE). */
+  private async lockTurma(manager: EntityManager, turmaId: number) {
+    const locked = await manager
+      .getRepository(Turma)
+      .createQueryBuilder('t')
+      .setLock('pessimistic_write')
+      .where('t.id = :turmaId', { turmaId })
+      .getOne();
+    if (!locked) throw new NotFoundException(`Turma ${turmaId} não encontrada`);
+
+    return manager.findOneOrFail(Turma, {
+      where: { id: turmaId },
+      relations: { disciplina: { curso: true } },
+    });
   }
 }

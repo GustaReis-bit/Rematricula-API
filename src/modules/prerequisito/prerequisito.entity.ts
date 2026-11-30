@@ -1,16 +1,22 @@
-import { Entity, PrimaryGeneratedColumn, ManyToOne } from 'typeorm';
+import { ApiProperty } from '@nestjs/swagger';
+import { Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique } from 'typeorm';
 import { Disciplina } from '../disciplina/disciplina.entity';
 
-@Entity()
+/** "Para cursar `disciplina`, o aluno precisa ter sido aprovado em `requisito`." */
+@Entity('pre_requisitos')
+@Unique('uq_prerequisito_disciplina_requisito', ['disciplina', 'requisito'])
 export class PreRequisito {
+  @ApiProperty({ example: 1 })
   @PrimaryGeneratedColumn()
   id: number;
 
-  // Disciplina que precisa do pré-requisito
-  @ManyToOne(() => Disciplina, (d) => d.prerequisitos, { eager: true })
+  @ApiProperty({ type: () => Disciplina, description: 'Disciplina que exige o pré-requisito' })
+  @ManyToOne(() => Disciplina, (d) => d.prerequisitos, { nullable: false, onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'disciplina_id' })
   disciplina: Disciplina;
 
-  // Disciplina que é o pré-requisito
-  @ManyToOne(() => Disciplina, { eager: true })
-  disciplina_requisito: Disciplina;
+  @ApiProperty({ type: () => Disciplina, description: 'Disciplina que precisa ter sido aprovada' })
+  @ManyToOne(() => Disciplina, { nullable: false, onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'requisito_id' })
+  requisito: Disciplina;
 }

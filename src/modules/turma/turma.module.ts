@@ -1,14 +1,14 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { Disciplina } from '../disciplina/disciplina.entity';
+import { TurmaController } from './turma.controller';
 import { Turma } from './turma.entity';
 import { TurmaService } from './turma.service';
-import { TurmaController } from './turma.controller';
-import { Disciplina } from '../disciplina/disciplina.entity';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Turma, Disciplina])],
-  providers: [TurmaService],
   controllers: [TurmaController],
+  providers: [TurmaService],
   exports: [TurmaService],
 })
 export class TurmaModule {}

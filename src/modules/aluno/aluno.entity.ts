@@ -1,27 +1,30 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany } from 'typeorm';
+import { ApiProperty } from '@nestjs/swagger';
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany, OneToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { Curso } from '../curso/curso.entity';
-import { MatriculaAluno } from '../matricula/matricula.entity';
+import { Matricula } from '../matricula/matricula.entity';
+import { Usuario } from '../usuario/usuario.entity';
 
-@Entity()
+@Entity('alunos')
 export class Aluno {
+  @ApiProperty({ example: 1 })
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
-  nome: string;
+  @ApiProperty({ example: '2023001', description: 'Registro acadêmico (RA)' })
+  @Column({ length: 20, unique: true })
+  ra: string;
 
-  @Column({ unique: true })
-  matricula: string;
+  /** Dados de acesso (nome, e-mail, senha). Removido o usuário, o aluno vai junto. */
+  @ApiProperty({ type: () => Usuario })
+  @OneToOne(() => Usuario, { nullable: false, onDelete: 'CASCADE', eager: true })
+  @JoinColumn({ name: 'usuario_id' })
+  usuario: Usuario;
 
-  @Column({ unique: true })
-  email: string;
+  @ApiProperty({ type: () => Curso })
+  @ManyToOne(() => Curso, (c) => c.alunos, { nullable: false, onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'curso_id' })
+  curso: Curso;
 
-  @Column({ nullable: true })
-  senha?: string;
-
-  @ManyToOne(() => Curso, (curso) => curso.disciplinas, { nullable: true })
-  curso?: Curso;
-
-  @OneToMany(() => MatriculaAluno, (m) => m.aluno)
-  matriculas: MatriculaAluno[];
+  @OneToMany(() => Matricula, (m) => m.aluno)
+  matriculas: Matricula[];
 }

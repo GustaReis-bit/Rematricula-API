@@ -1,31 +1,35 @@
-import { ValidationPipe } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { AppModule } from './app.module';
+import { ClassSerializerInterceptor, Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { NestFactory, Reflector } from '@nestjs/core';
+import { AppModule } from './app.module';
+import { TypeOrmExceptionFilter } from './common/filters/typeorm-exception.filter';
+import { setupSwagger } from './config/swagger.config';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  const config = app.get(ConfigService);
 
+  app.enableCors({ origin: config.get<string>('CORS_ORIGIN', '*') });
 
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true, // remove campos não declarados no DTO
+      forbidNonWhitelisted: true, // ...e avisa com 400 em vez de ignorar em silêncio
+      transform: true,
+    }),
+  );
+  // Aplica @Exclude() das entidades (ex.: nunca devolver a senha)
+  app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+  app.useGlobalFilters(new TypeOrmExceptionFilter());
 
-  const config = new DocumentBuilder()
-    .setTitle('API Rematrícula')
-    .setDescription('API para rematrícula de alunos - Gustavo Reis')
-    .setVersion('1.0')
-    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'access-token')
-    .build();
+  setupSwagger(app);
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('docs', app, document, { swaggerOptions: { persistAuthorization: true } });
-
-  const configService = app.get(ConfigService);
-  const port = configService.get<number>('PORT') || 3000;
-
+  const port = config.get<number>('PORT', 3000);
   await app.listen(port);
-  console.log(`Server running on http://localhost:${port}`);
-  console.log(`Swagger docs available on http://localhost:${port}/docs`);
+
+  const logger = new Logger('Bootstrap');
+  logger.log(`API rodando em http://localhost:${port}`);
+  logger.log(`Swagger em http://localhost:${port}/docs`);
 }
 
 bootstrap();

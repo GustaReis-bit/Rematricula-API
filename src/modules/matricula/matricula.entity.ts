@@ -1,21 +1,49 @@
-import { Entity, PrimaryGeneratedColumn, ManyToOne, Column, CreateDateColumn } from 'typeorm';
+import { ApiProperty } from '@nestjs/swagger';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+  Unique,
+  UpdateDateColumn,
+} from 'typeorm';
 import { Aluno } from '../aluno/aluno.entity';
 import { Turma } from '../turma/turma.entity';
+import { SituacaoMatricula } from './situacao-matricula.enum';
 
-@Entity()
-export class MatriculaAluno {
+@Entity('matriculas')
+@Unique('uq_matricula_aluno_turma', ['aluno', 'turma'])
+export class Matricula {
+  @ApiProperty({ example: 1 })
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ManyToOne(() => Aluno, (a) => a.matriculas, { eager: true })
+  @ApiProperty({ type: () => Aluno })
+  @ManyToOne(() => Aluno, (a) => a.matriculas, { nullable: false, onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'aluno_id' })
   aluno: Aluno;
 
-  @ManyToOne(() => Turma, (t) => t.matriculas, { eager: true })
+  @ApiProperty({ type: () => Turma })
+  @ManyToOne(() => Turma, (t) => t.matriculas, { nullable: false, onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'turma_id' })
   turma: Turma;
 
-  @Column({ default: 'matriculado' })
-  situacao: string;
+  @ApiProperty({ enum: SituacaoMatricula, enumName: 'SituacaoMatricula' })
+  @Column({
+    type: 'enum',
+    enum: SituacaoMatricula,
+    enumName: 'situacao_matricula',
+    default: SituacaoMatricula.MATRICULADO,
+  })
+  situacao: SituacaoMatricula;
 
-  @CreateDateColumn()
-  data_matricula: Date;
+  @ApiProperty()
+  @CreateDateColumn({ name: 'data_matricula', type: 'timestamptz' })
+  dataMatricula: Date;
+
+  @ApiProperty()
+  @UpdateDateColumn({ name: 'atualizado_em', type: 'timestamptz' })
+  atualizadoEm: Date;
 }

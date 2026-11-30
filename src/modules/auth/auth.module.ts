@@ -1,30 +1,28 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Aluno } from '../aluno/aluno.entity';
-import { AuthService } from './auth.service';
+import { UsuarioModule } from '../usuario/usuario.module';
 import { AuthController } from './auth.controller';
+import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
-
 
 @Module({
   imports: [
-    ConfigModule,
     PassportModule,
+    UsuarioModule,
+    TypeOrmModule.forFeature([Aluno]),
     JwtModule.registerAsync({
-      imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        secret: config.get('JWT_SECRET') || 'supersecret_jwt_key',
-        signOptions: { expiresIn: config.get('JWT_EXPIRES_IN') || '3600s' },
+        secret: config.getOrThrow<string>('JWT_SECRET'),
+        signOptions: { expiresIn: config.get<string>('JWT_EXPIRES_IN', '1h') },
       }),
     }),
-    TypeOrmModule.forFeature([Aluno]),
   ],
-  providers: [AuthService, JwtStrategy,],
   controllers: [AuthController],
-  exports: [AuthService],
+  providers: [AuthService, JwtStrategy],
 })
 export class AuthModule {}

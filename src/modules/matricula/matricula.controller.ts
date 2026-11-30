@@ -1,58 +1,90 @@
 import {
   Body,
   Controller,
-  Get,
-  Post,
   Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
   Param,
-  Req,
-  UseGuards,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
 } from '@nestjs/common';
-
-import { JwtAuthGuard } from '../../common/jwt-auth.guard';
+import {
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { ApiAuth } from '../../common/decorators/api-auth.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { Role } from '../../common/enums/role.enum';
+import { AuthUser } from '../../common/interfaces/auth-user.interface';
+import { AtualizarSituacaoDto, CreateMatriculaDto, FiltroMatriculaDto } from './dto/matricula.dto';
+import { Matricula } from './matricula.entity';
 import { MatriculaService } from './matricula.service';
 
-import {
-  ApiTags,
-  ApiBearerAuth,
-  ApiOperation,
-  ApiParam,
-  ApiResponse,
-  ApiBody,
-} from '@nestjs/swagger';
-
-import { EnrollDto } from './dto/enroll.dto';
-
-@ApiTags('Matricula')
-@Controller('matricula')
+@ApiTags('Matrículas')
+@ApiAuth()
+@Controller('matriculas')
 export class MatriculaController {
-  constructor(private service: MatriculaService) {}
+  constructor(private readonly service: MatriculaService) {}
 
-  @UseGuards(JwtAuthGuard)
-  @Post('enroll')
-  @ApiBearerAuth('access-token')
-  @ApiOperation({ summary: 'Realiza matrícula em uma turma' })
-  @ApiBody({ type: EnrollDto })
-  @ApiResponse({ status: 201, description: 'Matrícula realizada' })
-  @ApiResponse({ status: 400, description: 'Pré-requisitos não cumpridos' })
-  enroll(@Body() body: EnrollDto, @Req() req) {
-    return this.service.enroll(req.user.id, body.turmaId);
+  @Post()
+  @Roles(Role.ALUNO)
+  @ApiOperation({
+    summary: 'Aluno se matricula em uma turma (aluno)',
+    description:
+      'Valida: período de rematrícula, curso do aluno, aprovação prévia, matrícula duplicada, ' +
+      'pré-requisitos, vagas e choque de horário.',
+  })
+  @ApiCreatedResponse({ type: Matricula })
+  @ApiBadRequestResponse({ description: 'Pré-requisitos pendentes, disciplina de outro curso ou período fechado' })
+  @ApiConflictResponse({ description: 'Já matriculado/aprovado, sem vagas ou choque de horário' })
+  @ApiNotFoundResponse({ description: 'Turma não encontrada' })
+  matricular(@Body() dto: CreateMatriculaDto, @CurrentUser() user: AuthUser) {
+    return this.service.matricular(user.alunoId!, dto.turmaId);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Get('me')
-  @ApiBearerAuth('access-token')
-  @ApiOperation({ summary: 'Lista matrículas do aluno autenticado' })
-  myMatriculas(@Req() req) {
-    return this.service.findByAluno(req.user.id);
+  @Roles(Role.ALUNO)
+  @ApiOperation({ summary: 'Histórico de matrículas do aluno autenticado (aluno)' })
+  @ApiOkResponse({ type: [Matricula] })
+  minhas(@CurrentUser() user: AuthUser) {
+    return this.service.findDoAluno(user.alunoId!);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @Get()
+  @Roles(Role.ADMIN)
+  @ApiOperation({ summary: 'Lista matrículas com filtros (admin)' })
+  @ApiOkResponse({ type: [Matricula] })
+  findAll(@Query() filtro: FiltroMatriculaDto) {
+    return this.service.findAll(filtro);
+  }
+
+  @Patch(':id/situacao')
+  @Roles(Role.ADMIN)
+  @ApiOperation({ summary: 'Lança o resultado da matrícula: APROVADO, REPROVADO ou MATRICULADO (admin)' })
+  @ApiOkResponse({ type: Matricula })
+  @ApiNotFoundResponse()
+  atualizarSituacao(@Param('id', ParseIntPipe) id: number, @Body() dto: AtualizarSituacaoDto) {
+    return this.service.atualizarSituacao(id, dto.situacao);
+  }
+
   @Delete(':id')
-  @ApiBearerAuth('access-token')
-  @ApiOperation({ summary: 'Remove matrícula do aluno autenticado' })
-  @ApiParam({ name: 'id', description: 'ID da matrícula' })
-  async deleteMatricula(@Param('id') id: string, @Req() req) {
-    return this.service.deleteMatricula(id, req.user.id);
+  @Roles(Role.ALUNO, Role.ADMIN)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Cancela uma matrícula em curso (aluno: só as próprias; admin: qualquer uma)' })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ description: 'Matrícula já finalizada (aprovado/reprovado)' })
+  @ApiNotFoundResponse()
+  cancelar(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
+    return this.service.cancelar(id, user);
   }
 }

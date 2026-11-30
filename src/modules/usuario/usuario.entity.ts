@@ -1,0 +1,36 @@
+import { Exclude } from 'class-transformer';
+import { ApiProperty } from '@nestjs/swagger';
+import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Role } from '../../common/enums/role.enum';
+
+/**
+ * Credenciais de acesso. Tanto admins quanto alunos são usuários;
+ * o aluno tem, além disso, um registro na tabela `alunos`.
+ */
+@Entity('usuarios')
+export class Usuario {
+  @ApiProperty({ example: 1 })
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @ApiProperty({ example: 'Gustavo Reis' })
+  @Column({ length: 120 })
+  nome: string;
+
+  @ApiProperty({ example: 'gustavo@example.com' })
+  @Column({ length: 160, unique: true })
+  email: string;
+
+  /** Hash bcrypt. Nunca é selecionado por padrão nem serializado na resposta. */
+  @Exclude()
+  @Column({ select: false })
+  senha: string;
+
+  @ApiProperty({ enum: Role, enumName: 'Role' })
+  @Column({ type: 'enum', enum: Role, enumName: 'usuario_role' })
+  role: Role;
+
+  @ApiProperty()
+  @CreateDateColumn({ name: 'criado_em', type: 'timestamptz' })
+  criadoEm: Date;
+}

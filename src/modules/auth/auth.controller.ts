@@ -1,29 +1,40 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { ApiAuth } from '../../common/decorators/api-auth.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Public } from '../../common/decorators/public.decorator';
+import { AuthUser } from '../../common/interfaces/auth-user.interface';
 import { AuthService } from './auth.service';
-import { JwtAuthGuard } from '../../common/jwt-auth.guard';
-import { Request } from 'express';
-import { AuthGuard } from '@nestjs/passport';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
+import { LoginDto, LoginResponseDto, MeResponseDto } from './dto/login.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(private readonly authService: AuthService) {}
 
+  @Public()
   @Post('login')
-  @ApiOperation({ summary: 'Login interno (email + senha) - retorna JWT' })
-  @ApiBody({ schema: { properties: { email: { type: 'string' }, senha: { type: 'string' } } } })
-  async login(@Body() body: { email: string; senha: string }) {
-    const valid = await this.authService.validateUser(body.email, body.senha);
-    if (!valid) return { error: 'Credenciais inválidas' };
-    return this.authService.login(valid);
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Login (admin ou aluno)',
+    description: 'Retorna o token JWT. Copie o `access_token` e use no botão **Authorize**.',
+  })
+  @ApiOkResponse({ type: LoginResponseDto })
+  @ApiUnauthorizedResponse({ description: 'E-mail ou senha inválidos' })
+  login(@Body() dto: LoginDto) {
+    return this.authService.login(dto);
   }
 
-  @UseGuards(JwtAuthGuard)
-  @Get('profile')
-  @ApiBearerAuth('access-token')
-  @ApiOperation({ summary: 'Retorna perfil do usuário autenticado' })
-  profile(@Req() req: Request) {
-    return (req as any).user;
+  @Get('me')
+  @ApiAuth()
+  @ApiOperation({ summary: 'Dados do usuário autenticado' })
+  @ApiOkResponse({ type: MeResponseDto })
+  me(@CurrentUser() user: AuthUser) {
+    return user;
   }
 }

@@ -1,27 +1,81 @@
-import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import { ApiAuth } from '../../common/decorators/api-auth.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { Role } from '../../common/enums/role.enum';
+import { CreateTurmaDto, FiltroTurmaDto, UpdateTurmaDto } from './dto/create-turma.dto';
+import { Turma } from './turma.entity';
 import { TurmaService } from './turma.service';
-import { CreateTurmaDto } from './dto/create-turma.dto';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
 
-@ApiTags('Turma')
-@Controller('turma')
+@ApiTags('Turmas')
+@ApiAuth()
+@Controller('turmas')
 export class TurmaController {
-  constructor(private service: TurmaService) {}
+  constructor(private readonly service: TurmaService) {}
 
   @Post()
-  @ApiOperation({ summary: 'Cria uma turma' })
-  create(@Body() dto: CreateTurmaDto) { return this.service.create(dto); }
-
-  @Get()
-  @ApiOperation({ summary: 'Lista turmas (opcional filtro por período)' })
-  findAll(@Query('periodo') periodo: string) {
-    if (periodo) return this.service.findByPeriodo(periodo);
-    return this.service.findAll();
+  @Roles(Role.ADMIN)
+  @ApiOperation({ summary: 'Cria uma turma (admin)' })
+  @ApiCreatedResponse({ type: Turma })
+  @ApiBadRequestResponse({ description: 'Dados ou horário inválidos' })
+  @ApiNotFoundResponse({ description: 'Disciplina não encontrada' })
+  create(@Body() dto: CreateTurmaDto) {
+    return this.service.create(dto);
   }
 
-  @Get(':id') @ApiOperation({ summary: 'Busca turma por id' })
-  findOne(@Param('id') id: string) { return this.service.findOne(+id); }
+  @Get()
+  @ApiOperation({ summary: 'Lista turmas com vagas disponíveis (filtros: período, disciplina, curso)' })
+  @ApiOkResponse({ type: [Turma] })
+  findAll(@Query() filtro: FiltroTurmaDto) {
+    return this.service.findAll(filtro);
+  }
 
-  @Delete(':id') @ApiOperation({ summary: 'Remove turma' })
-  remove(@Param('id') id: string) { return this.service.remove(+id); }
+  @Get(':id')
+  @ApiOperation({ summary: 'Busca uma turma' })
+  @ApiOkResponse({ type: Turma })
+  @ApiNotFoundResponse()
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOne(id);
+  }
+
+  @Patch(':id')
+  @Roles(Role.ADMIN)
+  @ApiOperation({ summary: 'Atualiza uma turma (admin)' })
+  @ApiOkResponse({ type: Turma })
+  @ApiNotFoundResponse()
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateTurmaDto) {
+    return this.service.update(id, dto);
+  }
+
+  @Delete(':id')
+  @Roles(Role.ADMIN)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Remove uma turma sem matrículas (admin)' })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse()
+  @ApiConflictResponse({ description: 'Turma possui matrículas' })
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.service.remove(id);
+  }
 }

@@ -1,0 +1,162 @@
+# Rematrícula — API (back-end)
+
+> Comandos desta página rodam dentro da pasta `backend/`. Visão geral do projeto: [README da raiz](../README.md).
+
+API REST para o processo de **rematrícula acadêmica**: cadastro de cursos, disciplinas, pré-requisitos, turmas e alunos, e matrícula de alunos em turmas, com validação das regras de negócio.
+
+**Stack:** NestJS 10 · TypeORM · PostgreSQL (Supabase) · JWT (Passport) · Swagger · class-validator
+
+---
+
+## Como rodar
+
+### 1. Pré-requisitos
+- Node.js 20+
+- Um banco PostgreSQL. O projeto usa o **Supabase**, mas qualquer Postgres funciona.
+
+### 2. Instalação
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+
+### 3. Configurar o `.env`
+
+| Variável | Obrigatória | Descrição |
+|---|---|---|
+| `DATABASE_URL` | ✅ | Connection string do Postgres. No Supabase: *Project Settings → Database → Connection string → URI*. |
+| `JWT_SECRET` | ✅ | Segredo para assinar os tokens (mínimo de 32 caracteres). Gere um com `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. |
+| `JWT_EXPIRES_IN` | | Validade do token (padrão `1h`). |
+| `DB_SSL` | | `true` para o Supabase (padrão), `false` para Postgres local. |
+| `DB_SYNC` | | `true` cria e atualiza as tabelas automaticamente. **Use só em desenvolvimento.** |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | | Admin criado automaticamente na 1ª inicialização, se ainda não existir nenhum. |
+| `CORS_ORIGIN` | | Origem liberada para um front-end (padrão `*`). |
+| `PORT` | | Porta da API (padrão `3000`). |
+
+A API **não inicia** sem `DATABASE_URL` e `JWT_SECRET`, e mostra uma mensagem clara dizendo o que falta.
+
+### 4. Executar
+```bash
+npm run dev         # desenvolvimento, com reload automático
+npm run seed:demo   # popula dados de demonstração (com a API rodando)
+npm run typecheck   # checagem de tipos sem gerar build
+npm run build       # compila para dist/
+npm start           # roda a versão compilada (produção)
+```
+
+Swagger: **http://localhost:3000/docs**
+
+---
+
+## Autenticação e perfis
+
+Todas as rotas exigem token JWT, **exceto** `POST /auth/login`.
+
+| Perfil | Como é criado | O que pode fazer |
+|---|---|---|
+| `admin` | Automaticamente pelo `.env`, ou por outro admin (`POST /admins`) | Cadastra cursos, disciplinas, pré-requisitos, turmas e alunos; lança o resultado das matrículas |
+| `aluno` | Pelo admin (`POST /alunos`) | Consulta cursos, disciplinas e turmas; matricula-se, consulta o próprio histórico e cancela matrículas em curso |
+
+As senhas são guardadas com **bcrypt** e nunca aparecem nas respostas.
+
+---
+
+## Regras da matrícula (`POST /matriculas`)
+
+Ao se matricular em uma turma, a API valida, nesta ordem:
+
+1. **Período aberto:** a turma precisa ser do período letivo **atual**, e a data de hoje precisa estar dentro da janela de rematrícula. Os dois são cadastrados pelo admin em `/periodos`.
+2. **Curso:** a disciplina precisa pertencer ao curso do aluno.
+3. **Duplicidade:** o aluno não pode já ter sido aprovado na disciplina, nem estar cursando outra turma dela.
+4. **Pré-requisitos:** todas as disciplinas exigidas precisam estar com situação `APROVADO`.
+5. **Vagas:** a turma precisa ter vaga. A verificação usa um *lock* no banco, então dois alunos não conseguem ocupar a última vaga ao mesmo tempo.
+6. **Horário:** não pode haver choque com outra turma em curso no mesmo período, dia e faixa de horário.
+
+Ciclo de vida da matrícula: `MATRICULADO` → (admin lança) → `APROVADO` ou `REPROVADO`.
+Só matrículas `MATRICULADO` podem ser canceladas. O aluno cancela apenas com a rematrícula aberta; o admin pode cancelar a qualquer momento.
+
+---
+
+## Endpoints
+
+| Método | Rota | Perfil | Descrição |
+|---|---|---|---|
+| POST | `/auth/login` | público | Login, retorna `access_token` |
+| GET | `/auth/me` | todos | Dados do token |
+| POST · GET | `/admins` | admin | Cadastra ou lista administradores |
+| GET | `/alunos/me` | aluno | Dados do aluno logado |
+| POST · GET · GET/:id · PATCH · DELETE | `/alunos` | admin | CRUD de alunos (`?cursoId=`) |
+| GET | `/periodos/atual` | todos | Período da rematrícula e se ela está aberta agora |
+| GET | `/periodos` | todos | Lista os períodos letivos |
+| POST · PATCH · DELETE | `/periodos` | admin | Cadastra o período, a janela de rematrícula e qual é o atual |
+| GET · GET/:id | `/cursos` | todos | Lista ou detalha cursos |
+| POST · PATCH · DELETE | `/cursos` | admin | Gerencia cursos |
+| GET · GET/:id | `/disciplinas` | todos | Lista (`?cursoId=`) ou detalha, com pré-requisitos |
+| POST · PATCH · DELETE | `/disciplinas` | admin | Gerencia disciplinas |
+| GET | `/prerequisitos` | todos | Lista (`?disciplinaId=`) |
+| POST · DELETE | `/prerequisitos` | admin | Gerencia pré-requisitos; bloqueia ciclos |
+| GET · GET/:id | `/turmas` | todos | Lista (`?periodoLetivo=&disciplinaId=&cursoId=`) com vagas disponíveis |
+| POST · PATCH · DELETE | `/turmas` | admin | Gerencia turmas |
+| POST | `/matriculas` | aluno | Matricula-se em uma turma |
+| GET | `/matriculas/me` | aluno | Histórico do aluno |
+| GET | `/matriculas` | admin | Lista (`?alunoId=&turmaId=&situacao=&periodoLetivo=`) |
+| PATCH | `/matriculas/:id/situacao` | admin | Lança `APROVADO`, `REPROVADO` ou `MATRICULADO` |
+| DELETE | `/matriculas/:id` | aluno · admin | Cancela uma matrícula em curso |
+
+Códigos de resposta: `400` dados inválidos ou regra violada · `401` sem token ou token inválido · `403` sem permissão · `404` não encontrado · `409` conflito (duplicado, sem vagas, choque de horário, registro com vínculos).
+
+---
+
+## Roteiro de teste no Swagger
+
+1. `POST /auth/login` com o admin do `.env`. Copie o `access_token`, clique em **Authorize** e cole o token.
+2. `POST /periodos` → `{ "codigo": "2026.1", "inicioRematricula": "2026-01-01T00:00:00-03:00", "fimRematricula": "2026-12-31T23:59:59-03:00", "atual": true }` (a janela precisa incluir a data de hoje)
+3. `POST /cursos` → `{ "nome": "Engenharia de Software", "sigla": "ES" }`
+4. `POST /disciplinas` → crie `MAT101` e `MAT102` com o `cursoId` do passo 3.
+5. `POST /prerequisitos` → `{ "disciplinaId": <MAT102>, "requisitoId": <MAT101> }`
+6. `POST /turmas` → uma turma de MAT101 e uma de MAT102, ambas em `2026.1`.
+7. `POST /alunos` → `{ "nome": "Maria", "email": "maria@aluno.com", "senha": "Aluno@12345", "ra": "2023001", "cursoId": 1 }`
+8. Clique em **Authorize → Logout**, faça login como a aluna e autorize com o token dela.
+9. `POST /matriculas` na turma de MAT102 → **400** (pré-requisito pendente).
+10. `POST /matriculas` na turma de MAT101 → **201**.
+11. Volte para o token do admin → `PATCH /matriculas/{id}/situacao` → `{ "situacao": "APROVADO" }`
+12. Volte para o token da aluna → `POST /matriculas` em MAT102 → **201**. 🎉
+
+Atalho: com a API rodando, `npm run seed:demo` cria tudo isso (e mais) automaticamente.
+
+---
+
+## Estrutura
+
+```
+src/
+├── main.ts                     # bootstrap: validação, serialização, Swagger, CORS
+├── app.module.ts               # banco, guards globais (JWT + Roles)
+├── config/env.validation.ts    # valida o .env na inicialização
+├── common/
+│   ├── decorators/             # @Public(), @Roles(), @CurrentUser()
+│   ├── guards/                 # JwtAuthGuard, RolesGuard
+│   ├── filters/                # erros do Postgres → 409/400
+│   ├── enums/ · interfaces/
+└── modules/
+    ├── auth/                   # login e estratégia JWT
+    ├── usuario/                # credenciais (admin e aluno) + /admins
+    ├── aluno/ · curso/ · disciplina/ · prerequisito/ · turma/
+    └── matricula/              # regras de rematrícula
+```
+
+### Modelo de dados
+
+```
+usuarios 1──1 alunos N──1 cursos 1──N disciplinas 1──N turmas
+                 │                        │  ▲              │
+                 │                        └──┘ pre_requisitos│
+                 └──────────N matriculas N───────────────────┘
+```
+
+---
+
+## Observação sobre o banco
+
+As tabelas da versão 2 usam nomes no plural (`usuarios`, `alunos`, `cursos`, `disciplinas`, `pre_requisitos`, `turmas`, `matriculas`). As tabelas da versão antiga (`admin`, `aluno`, `curso`, `disciplina`, `turma`, `matricula_aluno`, `pre_requisito`) não são mais usadas e podem ser apagadas no SQL Editor do Supabase.

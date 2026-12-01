@@ -1,7 +1,8 @@
 import { ClassSerializerInterceptor, Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { NestFactory, Reflector } from '@nestjs/core';
+import { HttpAdapterHost, NestFactory, Reflector } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { DatabaseUnavailableFilter } from './common/filters/database-unavailable.filter';
 import { TypeOrmExceptionFilter } from './common/filters/typeorm-exception.filter';
 import { setupSwagger } from './config/swagger.config';
 
@@ -20,7 +21,11 @@ async function bootstrap() {
   );
   // Aplica @Exclude() das entidades (ex.: nunca devolver a senha)
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
-  app.useGlobalFilters(new TypeOrmExceptionFilter());
+  // O filtro "pega-tudo" vem primeiro; o específico de QueryFailedError tem prioridade sobre ele
+  app.useGlobalFilters(
+    new DatabaseUnavailableFilter(app.get(HttpAdapterHost).httpAdapter),
+    new TypeOrmExceptionFilter(),
+  );
 
   setupSwagger(app);
 

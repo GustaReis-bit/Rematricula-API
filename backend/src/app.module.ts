@@ -10,6 +10,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { CursoModule } from './modules/curso/curso.module';
 import { DisciplinaModule } from './modules/disciplina/disciplina.module';
 import { MatriculaModule } from './modules/matricula/matricula.module';
+import { PeriodoModule } from './modules/periodo/periodo.module';
 import { PreRequisitoModule } from './modules/prerequisito/prerequisito.module';
 import { TurmaModule } from './modules/turma/turma.module';
 import { UsuarioModule } from './modules/usuario/usuario.module';
@@ -29,11 +30,14 @@ import { UsuarioModule } from './modules/usuario/usuario.module';
         // Cria/ajusta as tabelas automaticamente. Use só em desenvolvimento.
         synchronize: config.get('DB_SYNC', 'false') === 'true',
         logging: config.get('DB_LOGGING', 'false') === 'true',
+        // Sem isso, uma rede instável faz a requisição ficar pendurada para sempre esperando o banco
+        extra: { connectionTimeoutMillis: 10_000 },
       }),
     }),
 
     AuthModule,
     UsuarioModule,
+    PeriodoModule,
     AlunoModule,
     CursoModule,
     DisciplinaModule,

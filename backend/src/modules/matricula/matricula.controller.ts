@@ -41,11 +41,11 @@ export class MatriculaController {
   @ApiOperation({
     summary: 'Aluno se matricula em uma turma (aluno)',
     description:
-      'Valida: período de rematrícula, curso do aluno, aprovação prévia, matrícula duplicada, ' +
+      'Valida: período atual e janela de rematrícula, curso do aluno, aprovação prévia, matrícula duplicada, ' +
       'pré-requisitos, vagas e choque de horário.',
   })
   @ApiCreatedResponse({ type: Matricula })
-  @ApiBadRequestResponse({ description: 'Pré-requisitos pendentes, disciplina de outro curso ou período fechado' })
+  @ApiBadRequestResponse({ description: 'Rematrícula fechada, pré-requisitos pendentes ou disciplina de outro curso' })
   @ApiConflictResponse({ description: 'Já matriculado/aprovado, sem vagas ou choque de horário' })
   @ApiNotFoundResponse({ description: 'Turma não encontrada' })
   matricular(@Body() dto: CreateMatriculaDto, @CurrentUser() user: AuthUser) {
@@ -80,7 +80,7 @@ export class MatriculaController {
   @Delete(':id')
   @Roles(Role.ALUNO, Role.ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Cancela uma matrícula em curso (aluno: só as próprias; admin: qualquer uma)' })
+  @ApiOperation({ summary: 'Cancela uma matrícula em curso (aluno: só as próprias e com a rematrícula aberta; admin: qualquer uma)' })
   @ApiNoContentResponse()
   @ApiBadRequestResponse({ description: 'Matrícula já finalizada (aprovado/reprovado)' })
   @ApiNotFoundResponse()

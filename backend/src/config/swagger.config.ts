@@ -17,13 +17,14 @@ API de **rematrícula acadêmica**: cursos, disciplinas, pré-requisitos, turmas
 | **aluno** | Consultar a grade, matricular-se, ver o histórico e cancelar matrículas em curso |
 
 ### Fluxo sugerido
-Curso → Disciplinas → Pré-requisitos → Turmas → Alunos → (login do aluno) → Matrícula → (admin) Aprovar
+Período letivo → Curso → Disciplinas → Pré-requisitos → Turmas → Alunos → (login do aluno) → Matrícula → (admin) Aprovar
 `;
 
 /** Ordem em que as seções aparecem na tela (segue o fluxo de uso). */
 const TAGS: [string, string][] = [
   ['Auth', 'Login e dados do usuário autenticado'],
   ['Admins', 'Gestão de administradores · somente admin'],
+  ['Períodos letivos', 'Períodos e janela de rematrícula · leitura para todos, escrita só admin'],
   ['Cursos', 'Cursos oferecidos · leitura para todos, escrita só admin'],
   ['Disciplinas', 'Disciplinas de cada curso · leitura para todos, escrita só admin'],
   ['Pré-requisitos', 'Quais disciplinas precisam ser aprovadas antes de outras'],

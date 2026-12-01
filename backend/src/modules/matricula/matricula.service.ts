@@ -5,12 +5,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, FindOptionsWhere, Repository } from 'typeorm';
 import { Role } from '../../common/enums/role.enum';
 import { AuthUser } from '../../common/interfaces/auth-user.interface';
 import { Aluno } from '../aluno/aluno.entity';
+import { PeriodoService } from '../periodo/periodo.service';
 import { PreRequisito } from '../prerequisito/prerequisito.entity';
 import { Turma } from '../turma/turma.entity';
 import { FiltroMatriculaDto } from './dto/matricula.dto';
@@ -22,7 +22,7 @@ export class MatriculaService {
   constructor(
     @InjectRepository(Matricula) private readonly repo: Repository<Matricula>,
     @InjectDataSource() private readonly dataSource: DataSource,
-    private readonly config: ConfigService,
+    private readonly periodoService: PeriodoService,
   ) {}
 
   /**
@@ -37,13 +37,8 @@ export class MatriculaService {
 
       const disciplina = turma.disciplina;
 
-      // 1. Período de rematrícula aberto (opcional, via .env)
-      const periodoAtual = this.config.get<string>('PERIODO_LETIVO_ATUAL');
-      if (periodoAtual && turma.periodoLetivo !== periodoAtual) {
-        throw new BadRequestException(
-          `A rematrícula está aberta apenas para ${periodoAtual}; esta turma é de ${turma.periodoLetivo}`,
-        );
-      }
+      // 1. Turma do período atual, com a janela de rematrícula aberta
+      await this.periodoService.garantirRematriculaAberta(turma.periodoLetivo, manager);
 
       // 2. Disciplina do curso do aluno
       if (disciplina.curso.id !== aluno.curso.id) {
@@ -151,11 +146,17 @@ export class MatriculaService {
     return this.findOne(id);
   }
 
-  /** Aluno cancela a própria matrícula em curso; admin pode cancelar qualquer uma em curso. */
+  /**
+   * Aluno cancela a própria matrícula em curso, só durante a rematrícula;
+   * admin pode cancelar qualquer matrícula em curso a qualquer momento.
+   */
   async cancelar(id: number, user: AuthUser) {
     const matricula = await this.findOne(id);
-    if (user.role === Role.ALUNO && matricula.aluno.id !== user.alunoId) {
-      throw new ForbiddenException('Você não pode cancelar a matrícula de outro aluno');
+    if (user.role === Role.ALUNO) {
+      if (matricula.aluno.id !== user.alunoId) {
+        throw new ForbiddenException('Você não pode cancelar a matrícula de outro aluno');
+      }
+      await this.periodoService.garantirRematriculaAberta(matricula.turma.periodoLetivo);
     }
     if (matricula.situacao !== SituacaoMatricula.MATRICULADO) {
       throw new BadRequestException(`Matrícula com situação ${matricula.situacao} não pode ser cancelada`);

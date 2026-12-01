@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api } from '../lib/api'
-import type { Aluno, Matricula, PreRequisito, Turma } from '../lib/types'
+import type { Aluno, Matricula, PeriodoAtual, PreRequisito, Turma } from '../lib/types'
 
 export const queryKeys = {
   aluno: ['aluno', 'me'] as const,
   turmas: (cursoId?: number) => ['turmas', cursoId] as const,
   matriculas: ['matriculas', 'me'] as const,
   prerequisitos: ['prerequisitos'] as const,
+  periodoAtual: ['periodos', 'atual'] as const,
 }
 
 export const useAlunoLogado = () =>
@@ -26,6 +27,9 @@ export const useMinhasMatriculas = () =>
 export const usePrerequisitos = () =>
   useQuery({ queryKey: queryKeys.prerequisitos, queryFn: () => api<PreRequisito[]>('/prerequisitos') })
 
+export const usePeriodoAtual = () =>
+  useQuery({ queryKey: queryKeys.periodoAtual, queryFn: () => api<PeriodoAtual>('/periodos/atual') })
+
 /** Depois de matricular/cancelar, vagas e histórico mudam: recarrega os dois. */
 function useRecarregarGrade() {
   const queryClient = useQueryClient()
@@ -33,6 +37,7 @@ function useRecarregarGrade() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ['turmas'] }),
       queryClient.invalidateQueries({ queryKey: queryKeys.matriculas }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.periodoAtual }), // a janela pode ter fechado
     ])
 }
 

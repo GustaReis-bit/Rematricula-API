@@ -6,11 +6,13 @@ import {
   useCancelarMatricula,
   useMatricular,
   useMinhasMatriculas,
+  usePeriodoAtual,
   usePrerequisitos,
   useTurmasDoCurso,
 } from '../../hooks/useAluno'
 import { avaliarTurma, type StatusTurma } from '../../lib/elegibilidade'
 import { ordenarPeriodos, periodoExtenso } from '../../lib/format'
+import { AvisoRematricula } from './AvisoRematricula'
 import { MinhaGrade } from './MinhaGrade'
 import { TurmaCard } from './TurmaCard'
 
@@ -22,8 +24,9 @@ const PRIORIDADE: Record<StatusTurma['tipo'], number> = {
   'sem-vagas': 3,
   prerequisito: 4,
   'cursando-outra': 5,
-  'ja-cursou': 6,
-  aprovado: 7,
+  fechado: 6,
+  'ja-cursou': 7,
+  aprovado: 8,
 }
 
 export function RematriculaPage() {
@@ -31,6 +34,7 @@ export function RematriculaPage() {
   const turmas = useTurmasDoCurso(aluno.data?.curso.id)
   const matriculas = useMinhasMatriculas()
   const prerequisitos = usePrerequisitos()
+  const periodoAtual = usePeriodoAtual()
   const matricular = useMatricular()
   const cancelar = useCancelarMatricula()
 
@@ -38,22 +42,31 @@ export function RematriculaPage() {
   const [busca, setBusca] = useState('')
   const [soDisponiveis, setSoDisponiveis] = useState(false)
 
-  const periodos = useMemo(() => ordenarPeriodos((turmas.data ?? []).map((t) => t.periodoLetivo)), [turmas.data])
-  const periodo = periodoEscolhido ?? periodos[0]
+  const codigoAtual = periodoAtual.data?.periodo?.codigo ?? null
+  const janela = useMemo(
+    () => ({ periodo: codigoAtual, aberta: periodoAtual.data?.rematriculaAberta ?? false }),
+    [codigoAtual, periodoAtual.data?.rematriculaAberta],
+  )
+  // O período da rematrícula aparece mesmo sem turmas cadastradas ainda
+  const periodos = useMemo(
+    () => ordenarPeriodos([...(turmas.data ?? []).map((t) => t.periodoLetivo), ...(codigoAtual ? [codigoAtual] : [])]),
+    [turmas.data, codigoAtual],
+  )
+  const periodo = periodoEscolhido ?? codigoAtual ?? periodos[0]
 
   const lista = useMemo(() => {
     const termo = busca.trim().toLowerCase()
     return (turmas.data ?? [])
       .filter((t) => t.periodoLetivo === periodo)
-      .map((turma) => ({ turma, status: avaliarTurma(turma, matriculas.data ?? [], prerequisitos.data ?? []) }))
+      .map((turma) => ({ turma, status: avaliarTurma(turma, matriculas.data ?? [], prerequisitos.data ?? [], janela) }))
       .filter(({ turma }) => !termo || `${turma.disciplina.codigo} ${turma.disciplina.nome} ${turma.professor}`.toLowerCase().includes(termo))
       .filter(({ status }) => !soDisponiveis || status.tipo === 'disponivel' || status.tipo === 'matriculado')
       .sort((a, b) => PRIORIDADE[a.status.tipo] - PRIORIDADE[b.status.tipo] || a.turma.disciplina.codigo.localeCompare(b.turma.disciplina.codigo))
-  }, [turmas.data, matriculas.data, prerequisitos.data, periodo, busca, soDisponiveis])
+  }, [turmas.data, matriculas.data, prerequisitos.data, janela, periodo, busca, soDisponiveis])
 
   const grade = (matriculas.data ?? []).filter((m) => m.situacao === 'MATRICULADO' && m.turma.periodoLetivo === periodo)
 
-  const queries = [aluno, turmas, matriculas, prerequisitos]
+  const queries = [aluno, turmas, matriculas, prerequisitos, periodoAtual]
   const erro = queries.find((q) => q.error)?.error
   if (erro) return <Erro mensagem={erro.message} onTentarNovamente={() => queries.forEach((q) => q.refetch())} />
   if (queries.some((q) => q.isPending)) return <Carregando texto="Carregando turmas..." />
@@ -90,6 +103,8 @@ export function RematriculaPage() {
         </label>
       </div>
 
+      {periodoAtual.data && <AvisoRematricula atual={periodoAtual.data} periodoVisto={periodo} />}
+
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <section className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -115,7 +130,7 @@ export function RematriculaPage() {
 
           {lista.length === 0 ? (
             <Vazio icone={Search} titulo="Nenhuma turma encontrada">
-              Ajuste a busca ou desmarque o filtro.
+              {busca || soDisponiveis ? 'Ajuste a busca ou desmarque o filtro.' : `Ainda não há turmas cadastradas para ${periodo}.`}
             </Vazio>
           ) : (
             <div className="space-y-3">
@@ -125,7 +140,9 @@ export function RematriculaPage() {
                   turma={turma}
                   status={status}
                   onMatricular={() => matricular.mutate(turma)}
-                  onCancelar={() => status.tipo === 'matriculado' && cancelar.mutate(status.matricula)}
+                  onCancelar={() => {
+                    if (status.tipo === 'matriculado') cancelar.mutate(status.matricula)
+                  }}
                   matriculando={matricular.isPending && matricular.variables?.id === turma.id}
                   cancelando={cancelar.isPending && cancelar.variables?.turma.id === turma.id}
                 />

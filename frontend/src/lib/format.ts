@@ -32,6 +32,12 @@ export const horario = (t: Pick<Turma, 'diaSemana' | 'horaInicio' | 'horaFim'>) 
 export const data = (iso: string) =>
   new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
+/** "2026-02-10T23:59:59Z" → "10/02/2026 às 20:59" (horário local) */
+export const dataHora = (iso: string) => {
+  const d = new Date(iso)
+  return `${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+}
+
 /** "2026.1" → "1º semestre de 2026" */
 export const periodoExtenso = (periodo: string) => {
   const [ano, semestre] = periodo.split('.')

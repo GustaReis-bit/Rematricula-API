@@ -5,7 +5,7 @@
  * Lê ADMIN_EMAIL / ADMIN_PASSWORD do backend/.env. URL da API: variável API_URL (padrão http://localhost:3000).
  *
  * Tudo é feito pelos endpoints da API, então as regras de negócio são respeitadas.
- * Requer PERIODO_LETIVO_ATUAL vazio (o histórico de 2025.2 é montado matriculando e aprovando).
+ * Se os dados já existirem, só garante que haja um período de rematrícula aberto (2026.1).
  */
 import { readFileSync } from 'node:fs'
 
@@ -38,6 +38,33 @@ async function req(method, path, { token, body } = {}) {
   return data
 }
 
+const DIA = 24 * 60 * 60 * 1000
+const iso = (d) => new Date(d).toISOString()
+const JANELA_2025_2 = { inicioRematricula: '2025-07-01T00:00:00-03:00', fimRematricula: '2025-07-31T23:59:59-03:00' }
+const janelaAberta = (dias) => ({ inicioRematricula: iso(Date.now() - DIA), fimRematricula: iso(Date.now() + dias * DIA) })
+
+/** Cria o período se não existir; se existir, aplica as alterações. */
+async function definirPeriodo(token, codigo, dados) {
+  const existentes = await req('GET', '/periodos', { token })
+  if (existentes.some((p) => p.codigo === codigo)) {
+    return req('PATCH', `/periodos/${codigo}`, { token, body: dados })
+  }
+  return req('POST', '/periodos', { token, body: { codigo, ...dados } })
+}
+
+/** Para dados já existentes: garante 2025.2 (encerrado) e 2026.1 como atual e aberto, sem mexer no que já estiver configurado. */
+async function garantirPeriodos(token) {
+  const existentes = await req('GET', '/periodos', { token })
+  if (!existentes.some((p) => p.codigo === '2025.2')) await definirPeriodo(token, '2025.2', JANELA_2025_2)
+  const atual = existentes.find((p) => p.atual)
+  if (!atual) {
+    await definirPeriodo(token, '2026.1', { ...janelaAberta(60), atual: true })
+    console.log('✅ Período 2026.1 definido como atual, com a rematrícula aberta pelos próximos 60 dias.')
+  } else {
+    console.log(`ℹ️  Período atual já configurado: ${atual.codigo} (rematrícula ${atual.rematriculaAberta ? 'aberta' : 'fechada'}).`)
+  }
+}
+
 const login = async (email, senha) => (await req('POST', '/auth/login', { body: { email, senha } })).access_token
 
 async function main() {
@@ -51,7 +78,8 @@ async function main() {
 
   const cursos = await req('GET', '/cursos', { token: admin })
   if (cursos.some((c) => c.sigla === 'ES')) {
-    console.log('ℹ️  Dados de demonstração já existem (curso ES encontrado). Nada a fazer.')
+    console.log('ℹ️  Dados de demonstração já existem (curso ES encontrado).')
+    await garantirPeriodos(admin)
     return
   }
 
@@ -119,6 +147,8 @@ async function main() {
   }
 
   console.log('→ Histórico de 2025.2')
+  // A rematrícula só aceita turmas do período atual e aberto: abre 2025.2 temporariamente
+  await definirPeriodo(admin, '2025.2', { ...janelaAberta(1), atual: true })
   const historico = [
     ['maria@aluno.com', 'ALG101', 'APROVADO'],
     ['maria@aluno.com', 'MAT101', 'APROVADO'],
@@ -132,6 +162,10 @@ async function main() {
     await req('PATCH', `/matriculas/${m.id}/situacao`, { token: admin, body: { situacao } })
   }
 
+  console.log('→ Períodos: encerra 2025.2 e abre a rematrícula de 2026.1')
+  await definirPeriodo(admin, '2026.1', { ...janelaAberta(60), atual: true }) // desmarca 2025.2
+  await definirPeriodo(admin, '2025.2', JANELA_2025_2)
+
   // João ocupa a única vaga de POO101 → para a Maria aparece "Sem vagas"
   await req('POST', '/matriculas', { token: tokens['joao@aluno.com'], body: { turmaId: poo.id } })
 
@@ -142,7 +176,7 @@ async function main() {
    • maria@aluno.com — aprovada em ALG101 e MAT101, reprovada em FIS101
    • joao@aluno.com  — aprovado em ALG101, já matriculado em POO101
 
-   Em 2026.1, para a Maria:
+   Rematrícula de 2026.1 aberta pelos próximos 60 dias. Para a Maria:
    • ALG102, MAT102, BD101, WEB101, FIS101 → disponíveis (BD101 x WEB101 chocam no horário)
    • POO101 → sem vagas · ES201 → pré-requisito pendente (ALG102) · ALG101 → já aprovada
 `)

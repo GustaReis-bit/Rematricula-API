@@ -10,6 +10,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { CursoModule } from './modules/curso/curso.module';
 import { DisciplinaModule } from './modules/disciplina/disciplina.module';
 import { MatriculaModule } from './modules/matricula/matricula.module';
+import { PeriodoModule } from './modules/periodo/periodo.module';
 import { PreRequisitoModule } from './modules/prerequisito/prerequisito.module';
 import { TurmaModule } from './modules/turma/turma.module';
 import { UsuarioModule } from './modules/usuario/usuario.module';
@@ -36,6 +37,7 @@ import { UsuarioModule } from './modules/usuario/usuario.module';
 
     AuthModule,
     UsuarioModule,
+    PeriodoModule,
     AlunoModule,
     CursoModule,
     DisciplinaModule,

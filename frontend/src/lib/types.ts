@@ -26,6 +26,20 @@ export interface Usuario {
   criadoEm: string
 }
 
+export interface PeriodoLetivo {
+  codigo: string
+  inicioRematricula: string
+  fimRematricula: string
+  atual: boolean
+  situacaoJanela: 'AGUARDANDO' | 'ABERTA' | 'ENCERRADA'
+  rematriculaAberta: boolean
+}
+
+export interface PeriodoAtual {
+  periodo: PeriodoLetivo | null
+  rematriculaAberta: boolean
+}
+
 export interface Curso {
   id: number
   nome: string

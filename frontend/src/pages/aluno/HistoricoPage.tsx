@@ -1,7 +1,8 @@
 import { Award, BookOpenCheck, Clock, History, X, XCircle } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Badge, BotaoConfirmar, Card, Carregando, Erro, Vazio } from '../../components/ui'
-import { useCancelarMatricula, useMinhasMatriculas } from '../../hooks/useAluno'
+import { useCancelarMatricula, useMinhasMatriculas, usePeriodoAtual } from '../../hooks/useAluno'
+import { podeMexerNoPeriodo, type JanelaRematricula } from '../../lib/elegibilidade'
 import { data, horario, ordenarPeriodos, periodoExtenso, SITUACAO_LABEL } from '../../lib/format'
 import type { Matricula, SituacaoMatricula } from '../../lib/types'
 
@@ -14,6 +15,11 @@ const TOM_SITUACAO: Record<SituacaoMatricula, 'info' | 'sucesso' | 'perigo'> = {
 export function HistoricoPage() {
   const matriculas = useMinhasMatriculas()
   const cancelar = useCancelarMatricula()
+  const periodoAtual = usePeriodoAtual()
+  const janela: JanelaRematricula = {
+    periodo: periodoAtual.data?.periodo?.codigo ?? null,
+    aberta: periodoAtual.data?.rematriculaAberta ?? false,
+  }
 
   if (matriculas.error) return <Erro mensagem={matriculas.error.message} onTentarNovamente={() => matriculas.refetch()} />
   if (matriculas.isPending) return <Carregando texto="Carregando histórico..." />
@@ -60,6 +66,7 @@ export function HistoricoPage() {
             key={periodo}
             periodo={periodo}
             matriculas={todas.filter((m) => m.turma.periodoLetivo === periodo)}
+            podeCancelar={podeMexerNoPeriodo(periodo, janela)}
             onCancelar={(m) => cancelar.mutate(m)}
             cancelandoId={cancelar.isPending ? cancelar.variables?.id : undefined}
           />
@@ -72,11 +79,13 @@ export function HistoricoPage() {
 function Periodo({
   periodo,
   matriculas,
+  podeCancelar,
   onCancelar,
   cancelandoId,
 }: {
   periodo: string
   matriculas: Matricula[]
+  podeCancelar: boolean
   onCancelar: (m: Matricula) => void
   cancelandoId?: number
 }) {
@@ -115,7 +124,7 @@ function Periodo({
                   <Badge tom={TOM_SITUACAO[m.situacao]}>{SITUACAO_LABEL[m.situacao]}</Badge>
                 </td>
                 <td className="px-5 py-3 text-right">
-                  {m.situacao === 'MATRICULADO' && (
+                  {m.situacao === 'MATRICULADO' && podeCancelar && (
                     <BotaoConfirmar
                       rotulo="Cancelar"
                       icone={X}

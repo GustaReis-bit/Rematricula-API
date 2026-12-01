@@ -113,6 +113,7 @@ function Acao({ status, onMatricular, onCancelar, matriculando, cancelando }: Om
       return (
         <div className="flex flex-col items-end gap-2">
           <Badge tom="sucesso">Matriculado</Badge>
+          {status.podeCancelar && (
           <BotaoConfirmar
             rotulo="Cancelar"
             icone={X}
@@ -120,6 +121,7 @@ function Acao({ status, onMatricular, onCancelar, matriculando, cancelando }: Om
             onConfirmar={onCancelar}
             carregando={cancelando}
           />
+          )}
         </div>
       )
     case 'aprovado':
@@ -134,5 +136,7 @@ function Acao({ status, onMatricular, onCancelar, matriculando, cancelando }: Om
       return <Badge tom="perigo">Sem vagas</Badge>
     case 'choque':
       return <Badge tom="aviso">Choque de horário</Badge>
+    case 'fechado':
+      return <Badge>Fora da rematrícula</Badge>
   }
 }

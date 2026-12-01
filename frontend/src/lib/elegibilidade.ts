@@ -6,14 +6,25 @@ import type { Disciplina, Matricula, PreRequisito, Turma } from './types'
  * a validação que vale é sempre a da API.
  */
 export type StatusTurma =
-  | { tipo: 'matriculado'; matricula: Matricula }
+  | { tipo: 'matriculado'; matricula: Matricula; podeCancelar: boolean }
   | { tipo: 'aprovado' }
   | { tipo: 'cursando-outra'; turma: Turma }
   | { tipo: 'ja-cursou' }
   | { tipo: 'prerequisito'; pendentes: Disciplina[] }
   | { tipo: 'sem-vagas' }
   | { tipo: 'choque'; com: Turma }
+  | { tipo: 'fechado' }
   | { tipo: 'disponivel' }
+
+/** Período em que a rematrícula acontece e se ela está aberta agora. */
+export interface JanelaRematricula {
+  periodo: string | null
+  aberta: boolean
+}
+
+/** A rematrícula vale só para turmas do período atual, com a janela aberta. */
+export const podeMexerNoPeriodo = (periodoLetivo: string, janela: JanelaRematricula) =>
+  janela.aberta && janela.periodo === periodoLetivo
 
 const sobrepoe = (a: Turma, b: Turma) =>
   a.periodoLetivo === b.periodoLetivo &&
@@ -21,9 +32,16 @@ const sobrepoe = (a: Turma, b: Turma) =>
   a.horaInicio < b.horaFim &&
   b.horaInicio < a.horaFim
 
-export function avaliarTurma(turma: Turma, matriculas: Matricula[], prerequisitos: PreRequisito[]): StatusTurma {
+export function avaliarTurma(
+  turma: Turma,
+  matriculas: Matricula[],
+  prerequisitos: PreRequisito[],
+  janela: JanelaRematricula,
+): StatusTurma {
   const nestaTurma = matriculas.find((m) => m.turma.id === turma.id)
-  if (nestaTurma?.situacao === 'MATRICULADO') return { tipo: 'matriculado', matricula: nestaTurma }
+  if (nestaTurma?.situacao === 'MATRICULADO') {
+    return { tipo: 'matriculado', matricula: nestaTurma, podeCancelar: podeMexerNoPeriodo(turma.periodoLetivo, janela) }
+  }
 
   const mesmaDisciplina = matriculas.filter((m) => m.turma.disciplina.id === turma.disciplina.id)
   if (mesmaDisciplina.some((m) => m.situacao === 'APROVADO')) return { tipo: 'aprovado' }
@@ -43,6 +61,9 @@ export function avaliarTurma(turma: Turma, matriculas: Matricula[], prerequisito
 
   const conflito = matriculas.find((m) => m.situacao === 'MATRICULADO' && sobrepoe(m.turma, turma))
   if (conflito) return { tipo: 'choque', com: conflito.turma }
+
+  // Tudo certo com o aluno, mas fora da rematrícula (período passado, futuro ou janela fechada)
+  if (!podeMexerNoPeriodo(turma.periodoLetivo, janela)) return { tipo: 'fechado' }
 
   return { tipo: 'disponivel' }
 }

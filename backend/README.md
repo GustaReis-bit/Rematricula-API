@@ -31,7 +31,6 @@ cp .env.example .env
 | `DB_SSL` | | `true` para o Supabase (padrão), `false` para Postgres local. |
 | `DB_SYNC` | | `true` cria e atualiza as tabelas automaticamente. **Use só em desenvolvimento.** |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | | Admin criado automaticamente na 1ª inicialização, se ainda não existir nenhum. |
-| `PERIODO_LETIVO_ATUAL` | | Ex.: `2026.1`. Se definido, só aceita matrículas em turmas desse período. |
 | `CORS_ORIGIN` | | Origem liberada para um front-end (padrão `*`). |
 | `PORT` | | Porta da API (padrão `3000`). |
 
@@ -67,7 +66,7 @@ As senhas são guardadas com **bcrypt** e nunca aparecem nas respostas.
 
 Ao se matricular em uma turma, a API valida, nesta ordem:
 
-1. **Período aberto:** se `PERIODO_LETIVO_ATUAL` estiver definido, a turma precisa ser desse período.
+1. **Período aberto:** a turma precisa ser do período letivo **atual**, e a data de hoje precisa estar dentro da janela de rematrícula. Os dois são cadastrados pelo admin em `/periodos`.
 2. **Curso:** a disciplina precisa pertencer ao curso do aluno.
 3. **Duplicidade:** o aluno não pode já ter sido aprovado na disciplina, nem estar cursando outra turma dela.
 4. **Pré-requisitos:** todas as disciplinas exigidas precisam estar com situação `APROVADO`.
@@ -75,7 +74,7 @@ Ao se matricular em uma turma, a API valida, nesta ordem:
 6. **Horário:** não pode haver choque com outra turma em curso no mesmo período, dia e faixa de horário.
 
 Ciclo de vida da matrícula: `MATRICULADO` → (admin lança) → `APROVADO` ou `REPROVADO`.
-Só matrículas `MATRICULADO` podem ser canceladas.
+Só matrículas `MATRICULADO` podem ser canceladas. O aluno cancela apenas com a rematrícula aberta; o admin pode cancelar a qualquer momento.
 
 ---
 
@@ -88,6 +87,9 @@ Só matrículas `MATRICULADO` podem ser canceladas.
 | POST · GET | `/admins` | admin | Cadastra ou lista administradores |
 | GET | `/alunos/me` | aluno | Dados do aluno logado |
 | POST · GET · GET/:id · PATCH · DELETE | `/alunos` | admin | CRUD de alunos (`?cursoId=`) |
+| GET | `/periodos/atual` | todos | Período da rematrícula e se ela está aberta agora |
+| GET | `/periodos` | todos | Lista os períodos letivos |
+| POST · PATCH · DELETE | `/periodos` | admin | Cadastra o período, a janela de rematrícula e qual é o atual |
 | GET · GET/:id | `/cursos` | todos | Lista ou detalha cursos |
 | POST · PATCH · DELETE | `/cursos` | admin | Gerencia cursos |
 | GET · GET/:id | `/disciplinas` | todos | Lista (`?cursoId=`) ou detalha, com pré-requisitos |
@@ -109,16 +111,19 @@ Códigos de resposta: `400` dados inválidos ou regra violada · `401` sem token
 ## Roteiro de teste no Swagger
 
 1. `POST /auth/login` com o admin do `.env`. Copie o `access_token`, clique em **Authorize** e cole o token.
-2. `POST /cursos` → `{ "nome": "Engenharia de Software", "sigla": "ES" }`
-3. `POST /disciplinas` → crie `MAT101` e `MAT102` com o `cursoId` do passo 2.
-4. `POST /prerequisitos` → `{ "disciplinaId": <MAT102>, "requisitoId": <MAT101> }`
-5. `POST /turmas` → uma turma de MAT101 (ex.: `2025.2`) e uma de MAT102 (`2026.1`).
-6. `POST /alunos` → `{ "nome": "Maria", "email": "maria@aluno.com", "senha": "Aluno@12345", "ra": "2023001", "cursoId": 1 }`
-7. Clique em **Authorize → Logout**, faça login como a aluna e autorize com o token dela.
-8. `POST /matriculas` na turma de MAT102 → **400** (pré-requisito pendente).
-9. `POST /matriculas` na turma de MAT101 → **201**.
-10. Volte para o token do admin → `PATCH /matriculas/{id}/situacao` → `{ "situacao": "APROVADO" }`
-11. Volte para o token da aluna → `POST /matriculas` em MAT102 → **201**. 🎉
+2. `POST /periodos` → `{ "codigo": "2026.1", "inicioRematricula": "2026-01-01T00:00:00-03:00", "fimRematricula": "2026-12-31T23:59:59-03:00", "atual": true }` (a janela precisa incluir a data de hoje)
+3. `POST /cursos` → `{ "nome": "Engenharia de Software", "sigla": "ES" }`
+4. `POST /disciplinas` → crie `MAT101` e `MAT102` com o `cursoId` do passo 3.
+5. `POST /prerequisitos` → `{ "disciplinaId": <MAT102>, "requisitoId": <MAT101> }`
+6. `POST /turmas` → uma turma de MAT101 e uma de MAT102, ambas em `2026.1`.
+7. `POST /alunos` → `{ "nome": "Maria", "email": "maria@aluno.com", "senha": "Aluno@12345", "ra": "2023001", "cursoId": 1 }`
+8. Clique em **Authorize → Logout**, faça login como a aluna e autorize com o token dela.
+9. `POST /matriculas` na turma de MAT102 → **400** (pré-requisito pendente).
+10. `POST /matriculas` na turma de MAT101 → **201**.
+11. Volte para o token do admin → `PATCH /matriculas/{id}/situacao` → `{ "situacao": "APROVADO" }`
+12. Volte para o token da aluna → `POST /matriculas` em MAT102 → **201**. 🎉
+
+Atalho: com a API rodando, `npm run seed:demo` cria tudo isso (e mais) automaticamente.
 
 ---
 

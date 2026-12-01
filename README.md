@@ -43,9 +43,11 @@ Com os dados de demonstração, entre no front como `maria@aluno.com` / `Aluno@1
 - Matricular e cancelar com um clique; a grade semanal se monta ao lado
 - Histórico por período com resumo (aprovações, carga horária concluída)
 
-**Administração** (por enquanto pelo Swagger; o painel web é a próxima etapa)
-- Cadastro de cursos, disciplinas, pré-requisitos, turmas e alunos
-- Lançamento do resultado das matrículas (aprovado/reprovado)
+**Painel do administrador** (front-end)
+- Períodos letivos com janela de rematrícula
+- Cadastro de cursos, disciplinas, pré-requisitos, turmas, alunos e administradores
+- Lançamento de resultados por turma (aprovar/reprovar, inclusive "aprovar todos")
+- Painel inicial com a situação da rematrícula e as turmas mais procuradas
 
 Detalhes da API, regras de negócio e endpoints: [backend/README.md](backend/README.md).
 

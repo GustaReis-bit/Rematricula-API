@@ -82,6 +82,7 @@ export interface Aluno {
 
 export interface Matricula {
   id: number
+  aluno?: Aluno // presente nas listagens do admin
   turma: Turma
   situacao: SituacaoMatricula
   dataMatricula: string

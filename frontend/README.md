@@ -1,6 +1,6 @@
 # Rematrícula — Front-end
 
-Portal do aluno, em React 19 + Vite + TypeScript + Tailwind CSS. Consome a API de [`../backend`](../backend/README.md).
+Portal do aluno e painel do administrador, em React 19 + Vite + TypeScript + Tailwind CSS. Consome a API de [`../backend`](../backend/README.md).
 
 ## Rodando
 
@@ -27,7 +27,15 @@ A API precisa estar rodando. Para ter dados de teste, rode `npm run seed:demo` n
 | `/login` | público | Login com e-mail e senha |
 | `/aluno/rematricula` | aluno | Turmas do curso por período, com status, vagas e grade semanal |
 | `/aluno/historico` | aluno | Matrículas por período, situação e resumo acadêmico |
-| `/admin` | admin | Provisório: link para o Swagger (o painel é a próxima etapa) |
+| `/admin` | admin | Painel: situação da rematrícula, totais e turmas mais procuradas |
+| `/admin/periodos` | admin | Períodos letivos, janela de rematrícula e período atual |
+| `/admin/cursos` | admin | Cadastro de cursos |
+| `/admin/disciplinas` | admin | Disciplinas por curso e seus pré-requisitos |
+| `/admin/turmas` | admin | Turmas com ocupação, filtradas por período e curso |
+| `/admin/turmas/:id` | admin | Alunos da turma e lançamento de Aprovado/Reprovado |
+| `/admin/alunos` | admin | Cadastro e busca de alunos |
+| `/admin/alunos/:id` | admin | Dados e histórico do aluno |
+| `/admin/administradores` | admin | Cadastro de administradores |
 
 ## Organização
 
@@ -41,8 +49,10 @@ src/
 │   ├── elegibilidade.ts  # status de cada turma para o aluno (espelha as regras da API)
 │   ├── format.ts         # dias, horários, períodos
 │   └── types.ts          # tipos das respostas da API
-├── hooks/useAluno.ts     # consultas e mutações (TanStack Query)
-├── components/           # UI reutilizável, rota protegida, logo
+├── hooks/
+│   ├── useAluno.ts       # consultas e mutações do portal do aluno (TanStack Query)
+│   └── useAdmin.ts       # consultas e ações do painel (CRUD genérico)
+├── components/           # UI reutilizável: botões, badges, modal, formulário, tabela
 └── pages/                # login, aluno/*, admin/*
 ```
 

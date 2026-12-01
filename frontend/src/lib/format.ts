@@ -38,6 +38,16 @@ export const dataHora = (iso: string) => {
   return `${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
 }
 
+/** ISO → valor de <input type="datetime-local"> no fuso local ("2026-02-10T23:59") */
+export const paraInputDataHora = (iso: string) => {
+  const d = new Date(iso)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+/** Valor de <input type="datetime-local"> (fuso local) → ISO */
+export const deInputDataHora = (valor: string) => new Date(valor).toISOString()
+
 /** "2026.1" → "1º semestre de 2026" */
 export const periodoExtenso = (periodo: string) => {
   const [ano, semestre] = periodo.split('.')

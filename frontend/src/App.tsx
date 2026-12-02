@@ -2,11 +2,21 @@ import { Navigate, Route, Routes } from 'react-router'
 import { RotaProtegida } from './components/RotaProtegida'
 import { Carregando } from './components/ui'
 import { homeDoPerfil, useAuth } from './lib/auth-context'
-import { AdminPage } from './pages/admin/AdminPage'
+import { AdminLayout } from './pages/admin/AdminLayout'
+import { AdministradoresPage } from './pages/admin/AdministradoresPage'
+import { AlunoDetalhePage } from './pages/admin/AlunoDetalhePage'
+import { AlunosPage } from './pages/admin/AlunosPage'
+import { CursosPage } from './pages/admin/CursosPage'
+import { DashboardPage } from './pages/admin/DashboardPage'
+import { DisciplinasPage } from './pages/admin/DisciplinasPage'
+import { PeriodosPage } from './pages/admin/PeriodosPage'
+import { TurmaDetalhePage } from './pages/admin/TurmaDetalhePage'
+import { TurmasPage } from './pages/admin/TurmasPage'
 import { AlunoLayout } from './pages/aluno/AlunoLayout'
 import { HistoricoPage } from './pages/aluno/HistoricoPage'
 import { RematriculaPage } from './pages/aluno/RematriculaPage'
 import { LoginPage } from './pages/LoginPage'
+import { PerfilPage } from './pages/PerfilPage'
 
 /** "/" leva cada perfil para a sua área. */
 function Inicio() {
@@ -25,11 +35,23 @@ export default function App() {
           <Route index element={<Navigate to="rematricula" replace />} />
           <Route path="rematricula" element={<RematriculaPage />} />
           <Route path="historico" element={<HistoricoPage />} />
+          <Route path="perfil" element={<PerfilPage />} />
         </Route>
       </Route>
 
       <Route element={<RotaProtegida perfil="admin" />}>
-        <Route path="/admin" element={<AdminPage />} />
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="periodos" element={<PeriodosPage />} />
+          <Route path="cursos" element={<CursosPage />} />
+          <Route path="disciplinas" element={<DisciplinasPage />} />
+          <Route path="turmas" element={<TurmasPage />} />
+          <Route path="turmas/:id" element={<TurmaDetalhePage />} />
+          <Route path="alunos" element={<AlunosPage />} />
+          <Route path="alunos/:id" element={<AlunoDetalhePage />} />
+          <Route path="administradores" element={<AdministradoresPage />} />
+          <Route path="perfil" element={<PerfilPage />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<Inicio />} />

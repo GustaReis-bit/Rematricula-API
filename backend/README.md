@@ -4,7 +4,7 @@
 
 API REST para o processo de **rematrícula acadêmica**: cadastro de cursos, disciplinas, pré-requisitos, turmas e alunos, e matrícula de alunos em turmas, com validação das regras de negócio.
 
-**Stack:** NestJS 10 · TypeORM · PostgreSQL (Supabase) · JWT (Passport) · Swagger · class-validator
+**Stack:** NestJS 11 · TypeORM · PostgreSQL (Supabase) · JWT (Passport) · Swagger · class-validator
 
 ---
 

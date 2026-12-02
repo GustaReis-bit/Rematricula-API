@@ -13,6 +13,7 @@ if (!['localhost', '127.0.0.1'].includes(hostname) || !pathname.endsWith('_test'
 }
 
 Object.assign(process.env, {
+  NODE_ENV: 'test', // faz a aplicação ignorar o .env
   DATABASE_URL: url,
   DB_SSL: 'false',
   DB_SYNC: 'true',

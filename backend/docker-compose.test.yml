@@ -1,0 +1,17 @@
+# Banco descartável para os testes: fica só na memória e some ao parar.
+name: rematricula-test
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: rematricula_test
+    ports:
+      - '127.0.0.1:55433:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'rematricula_test']
+      interval: 1s
+      timeout: 3s
+      retries: 30

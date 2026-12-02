@@ -45,6 +45,15 @@ npm run build       # compila para dist/
 npm start           # roda a versão compilada (produção)
 ```
 
+### 5. Testes
+```bash
+npm run test:db       # sobe um Postgres descartável no Docker (uma vez)
+npm test              # roda os testes
+npm run test:db:stop  # desliga o banco de teste
+```
+
+Os testes sobem a API de verdade sobre um banco vazio e cobrem login, permissões, regras de matrícula e cadastros. Eles **apagam o banco** que usam; por isso ignoram a `DATABASE_URL` do `.env` e só aceitam um banco local com nome terminado em `_test`.
+
 Swagger: **http://localhost:3000/docs**
 
 ---

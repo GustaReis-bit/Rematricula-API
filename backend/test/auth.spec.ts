@@ -1,0 +1,93 @@
+import { JwtService } from '@nestjs/jwt';
+import { Ambiente, SENHA } from './ambiente';
+
+describe('Autenticação e permissões', () => {
+  let amb: Ambiente;
+  let cursoId: number;
+
+  beforeAll(async () => {
+    amb = await Ambiente.iniciar();
+    cursoId = (await amb.curso()).id;
+  });
+  afterAll(() => amb?.encerrar());
+
+  describe('login', () => {
+    it('recusa senha errada e e-mail inexistente com a mesma mensagem', async () => {
+      const { email } = await amb.aluno(cursoId);
+      const errada = await amb.req('post', '/auth/login', undefined, { email, senha: 'errada' }).expect(401);
+      const inexistente = await amb.req('post', '/auth/login', undefined, { email: 'x@teste.com', senha: 'errada' }).expect(401);
+      expect(inexistente.body.message).toBe(errada.body.message);
+    });
+
+    it('bloqueia com 429 depois de 5 erros, sem afetar outras contas', async () => {
+      const alvo = await amb.aluno(cursoId);
+      const outro = await amb.aluno(cursoId);
+      for (let i = 0; i < 5; i++) {
+        await amb.req('post', '/auth/login', undefined, { email: alvo.email, senha: 'errada' }).expect(401);
+      }
+      await amb.req('post', '/auth/login', undefined, { email: alvo.email.toUpperCase(), senha: SENHA }).expect(429);
+      await amb.login(outro.email);
+    });
+  });
+
+  describe('token', () => {
+    it('é exigido nas rotas', () => amb.req('get', '/cursos').expect(401));
+
+    it('assinado com outro segredo é recusado', async () => {
+      const forjado = new JwtService({ secret: 'supersecret_jwt_key' }).sign({ sub: 1, role: 'admin' });
+      await amb.req('get', '/cursos', forjado).expect(401);
+    });
+
+    it('deixa de valer quando o aluno é excluído', async () => {
+      const aluno = await amb.aluno(cursoId);
+      await amb.req('delete', `/alunos/${aluno.id}`, amb.admin).expect(204);
+      await amb.req('get', '/auth/me', aluno.token).expect(401);
+    });
+  });
+
+  describe('perfis', () => {
+    it.each([
+      ['post', '/cursos'],
+      ['post', '/periodos'],
+      ['post', '/turmas'],
+      ['post', '/admins'],
+      ['get', '/admins'],
+      ['get', '/alunos'],
+      ['get', '/matriculas'],
+      ['patch', '/matriculas/1/situacao'],
+      ['delete', '/cursos/1'],
+    ] as const)('aluno não acessa %s %s', async (metodo, caminho) => {
+      const { token } = await amb.aluno(cursoId);
+      await amb.req(metodo, caminho, token).expect(403);
+    });
+
+    it('admin não acessa as rotas do aluno', async () => {
+      await amb.req('get', '/alunos/me', amb.admin).expect(403);
+      await amb.matricular(amb.admin, 1).expect(403);
+    });
+  });
+
+  describe('senha', () => {
+    it('nunca aparece nas respostas', async () => {
+      const aluno = await amb.criar('/alunos', { nome: 'Ana', email: 'ana@teste.com', senha: SENHA, ra: 'ANA', cursoId });
+      const admin = await amb.criar('/admins', { nome: 'Secretaria', email: 'sec@teste.com', senha: SENHA });
+      const lista = await amb.req('get', '/alunos', amb.admin).expect(200);
+      const admins = await amb.req('get', '/admins', amb.admin).expect(200);
+      expect(JSON.stringify([aluno, admin, lista.body, admins.body])).not.toMatch(/senha|\$2[aby]\$/);
+    });
+
+    it('troca exige a senha atual e passa a valer no próximo login', async () => {
+      const { email, token } = await amb.aluno(cursoId);
+      const trocar = (senhaAtual: string, novaSenha: string) =>
+        amb.req('patch', '/auth/senha', token, { senhaAtual, novaSenha });
+
+      await trocar('errada', 'NovaSenha@123').expect(400);
+      await trocar(SENHA, 'curta').expect(400);
+      await trocar(SENHA, SENHA).expect(400);
+      await trocar(SENHA, 'NovaSenha@123').expect(204);
+
+      await amb.req('post', '/auth/login', undefined, { email, senha: SENHA }).expect(401);
+      await amb.login(email, 'NovaSenha@123');
+    });
+  });
+});

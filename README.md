@@ -1,5 +1,7 @@
 # Rematrícula
 
+[![CI](https://github.com/GustaReis-bit/Rematricula-API/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GustaReis-bit/Rematricula-API/actions/workflows/ci.yml)
+
 Sistema de **rematrícula acadêmica**: o aluno vê as turmas abertas do seu curso e monta a grade. O sistema verifica pré-requisitos, vagas e choques de horário.
 
 | Pasta | O que é | Stack |
@@ -41,6 +43,8 @@ Precisa do Docker, por causa do banco de teste:
 npm run test:db    # sobe o banco de teste
 npm test           # testes da API e do front
 ```
+
+O GitHub Actions ([ci.yml](.github/workflows/ci.yml)) roda tipos, lint, testes e build em cada Pull Request.
 
 ---
 

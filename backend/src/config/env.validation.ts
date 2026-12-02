@@ -17,5 +17,34 @@ export function validateEnv(config: Record<string, unknown>) {
     throw new Error('JWT_SECRET deve ter pelo menos 32 caracteres.');
   }
 
+  const proxies = String(config.TRUST_PROXY ?? '0');
+  if (!/^\d+$/.test(proxies)) {
+    throw new Error('TRUST_PROXY deve ser um número: quantos proxies ficam na frente da API (0 se nenhum).');
+  }
+
+  if (config.NODE_ENV === 'production') validarProducao(config);
+
   return config;
+}
+
+/** Configurações aceitáveis na sua máquina, mas perigosas em uma API publicada. */
+function validarProducao(config: Record<string, unknown>) {
+  const origens = origensPermitidas(config.CORS_ORIGIN as string | undefined);
+  if (origens === '*' || origens.length === 0) {
+    throw new Error('Em produção, CORS_ORIGIN deve ter o endereço do site (ex.: https://meu-site.vercel.app), e não "*".');
+  }
+
+  const senha = config.ADMIN_PASSWORD;
+  if (senha && String(senha).length < 12) {
+    throw new Error('Em produção, ADMIN_PASSWORD deve ter pelo menos 12 caracteres.');
+  }
+}
+
+/** Lê CORS_ORIGIN: "*" ou endereços separados por vírgula. O navegador envia a origem sem a barra final. */
+export function origensPermitidas(valor = '*'): '*' | string[] {
+  const origens = valor
+    .split(',')
+    .map((origem) => origem.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  return origens.includes('*') ? '*' : origens;
 }

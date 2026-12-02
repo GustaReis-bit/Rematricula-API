@@ -13,7 +13,7 @@ Sistema de **rematrícula acadêmica**: o aluno vê as turmas abertas do seu cur
 
 ## Rodando tudo
 
-**Pré-requisitos:** Node.js 20+ e um banco PostgreSQL (o projeto usa o Supabase).
+**Pré-requisitos:** Node.js 20.12+ e um banco PostgreSQL (o projeto usa o Supabase).
 
 ```bash
 # 1. Dependências dos dois projetos
@@ -23,13 +23,16 @@ npm run install:all
 cp backend/.env.example backend/.env      # preencha DATABASE_URL e JWT_SECRET
 cp frontend/.env.example frontend/.env    # opcional: URL da API (padrão localhost:3000)
 
-# 3. Em um terminal: a API
+# 3. Tabelas do banco
+npm run db:migrate
+
+# 4. Em um terminal: a API
 npm run dev:backend                       # http://localhost:3000 · Swagger em /docs
 
-# 4. Em outro terminal: o front
+# 5. Em outro terminal: o front
 npm run dev:frontend                      # http://localhost:5173
 
-# 5. (Opcional) Dados de demonstração, com a API rodando
+# 6. (Opcional) Dados de demonstração, com a API rodando
 npm run seed:demo
 ```
 

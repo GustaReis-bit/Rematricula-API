@@ -28,6 +28,24 @@ describe('Autenticação e permissões', () => {
       await amb.req('post', '/auth/login', undefined, { email: alvo.email.toUpperCase(), senha: SENHA }).expect(429);
       await amb.login(outro.email);
     });
+
+    it('atrás do proxy, o bloqueio vale por IP do visitante, e inventar um IP não o contorna', async () => {
+      const { email } = await amb.aluno(cursoId);
+      // O proxy acrescenta o IP real no fim; o que vem antes foi o visitante que escreveu
+      const tentar = (senha: string, encaminhado: string) =>
+        amb.req('post', '/auth/login', undefined, { email, senha }).set('X-Forwarded-For', encaminhado);
+
+      for (let i = 0; i < 5; i++) await tentar('errada', `9.9.9.${i}, 203.0.113.1`).expect(401);
+      await tentar(SENHA, '8.8.8.8, 203.0.113.1').expect(429);
+      await tentar(SENHA, '203.0.113.2').expect(200);
+    });
+  });
+
+  it('CORS libera só o endereço do site', async () => {
+    const origem = async (site: string) =>
+      (await amb.req('get', '/cursos').set('Origin', site)).headers['access-control-allow-origin'];
+    expect(await origem('https://site.teste')).toBe('https://site.teste');
+    expect(await origem('https://outro.teste')).toBeUndefined();
   });
 
   describe('token', () => {

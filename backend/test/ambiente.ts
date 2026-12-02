@@ -4,6 +4,7 @@ import { Client } from 'pg';
 import request from 'supertest';
 import { configurarApp } from '../src/config/app.config';
 import { AppModule } from '../src/app.module';
+import dataSource from '../src/database/data-source';
 
 export const SENHA = 'Aluno@12345';
 const DIA = 24 * 60 * 60 * 1000;
@@ -11,7 +12,7 @@ const DIA = 24 * 60 * 60 * 1000;
 /** Data ISO a `dias` de hoje (negativo = passado). */
 export const emDias = (dias: number) => new Date(Date.now() + dias * DIA).toISOString();
 
-async function limparBanco() {
+export async function limparBanco() {
   const client = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
   try {
     await client.connect();
@@ -20,6 +21,16 @@ async function limparBanco() {
   }
   await client.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public');
   await client.end();
+}
+
+/** Cria as tabelas como em produção: pelas migrations. */
+export async function migrar() {
+  await dataSource.initialize();
+  try {
+    await dataSource.runMigrations();
+  } finally {
+    await dataSource.destroy();
+  }
 }
 
 /** API real rodando sobre um banco vazio, com atalhos para montar cenários. */
@@ -33,6 +44,7 @@ export class Ambiente {
 
   static async iniciar() {
     await limparBanco();
+    await migrar();
     const modulo = await Test.createTestingModule({ imports: [AppModule] }).compile();
     const app = modulo.createNestApplication({ logger: ['error'] });
     configurarApp(app);

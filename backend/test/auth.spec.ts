@@ -41,6 +41,10 @@ describe('Autenticação e permissões', () => {
     });
   });
 
+  it('/health é público', async () => {
+    await amb.req('get', '/health').expect(200, { status: 'ok' });
+  });
+
   it('CORS libera só o endereço do site', async () => {
     const origem = async (site: string) =>
       (await amb.req('get', '/cursos').set('Origin', site)).headers['access-control-allow-origin'];

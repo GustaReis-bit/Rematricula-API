@@ -5,7 +5,7 @@ import { BrowserRouter } from 'react-router'
 import { Toaster } from 'sonner'
 import App from './App'
 import './index.css'
-import { ApiError } from './lib/api'
+import { ApiError, esperarApi } from './lib/api'
 import { AuthProvider } from './lib/AuthProvider'
 
 const queryClient = new QueryClient({
@@ -18,6 +18,9 @@ const queryClient = new QueryClient({
     },
   },
 })
+
+// Começa a acordar a API já na abertura do site, enquanto a pessoa digita a senha
+void esperarApi()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

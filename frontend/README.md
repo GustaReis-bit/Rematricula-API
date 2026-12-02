@@ -47,6 +47,7 @@ src/
 ├── App.tsx               # rotas
 ├── lib/
 │   ├── api.ts            # cliente HTTP (token, erros, sessão expirada)
+│   ├── acordar.ts        # espera a API publicada "acordar" (plano gratuito do Render)
 │   ├── AuthProvider.tsx  # login/logout e usuário logado
 │   ├── elegibilidade.ts  # status de cada turma para o aluno (espelha as regras da API)
 │   ├── format.ts         # dias, horários, períodos

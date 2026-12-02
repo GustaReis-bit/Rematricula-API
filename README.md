@@ -49,6 +49,20 @@ npm test           # testes da API e do front
 
 O GitHub Actions ([ci.yml](.github/workflows/ci.yml)) roda tipos, lint, testes e build em cada Pull Request.
 
+## Deploy
+
+A API roda no **Render** ([render.yaml](render.yaml)) e o front na **Vercel** ([vercel.json](frontend/vercel.json)). Depois de configurados, cada merge na `main` publica os dois; a API só é publicada se o CI passar, e as migrations são aplicadas antes de ela iniciar.
+
+1. **Render:** *New → Blueprint*, escolha este repositório e preencha:
+   - `DATABASE_URL`: a mesma do `backend/.env`.
+   - `CORS_ORIGIN`: o endereço do site na Vercel, como `https://meu-site.vercel.app`.
+2. **Vercel:** *Add New → Project*, escolha este repositório e defina:
+   - *Root Directory*: `frontend`.
+   - Variável `VITE_API_URL`: o endereço da API no Render, como `https://rematricula-api.onrender.com`.
+3. Se o endereço do site for diferente do que foi informado no passo 1, corrija `CORS_ORIGIN` no Render.
+
+No plano gratuito do Render, a API dorme após 15 minutos sem uso, e o primeiro acesso leva cerca de 1 minuto. O site avisa e espera.
+
 ---
 
 ## Funcionalidades

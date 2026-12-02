@@ -1,0 +1,25 @@
+# API no Render (https://render.com/docs/blueprint-spec). O front fica na Vercel (frontend/vercel.json).
+services:
+  - type: web
+    name: rematricula-api
+    runtime: node
+    plan: free
+    region: virginia # a mesma região do banco no Supabase
+    rootDir: backend
+    # --include=dev: o TypeScript é necessário para compilar
+    buildCommand: npm ci --include=dev && npm run db:migrate
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass # publica a main só se o CI passar
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: '1'
+      # Preenchidas no painel do Render, nunca aqui
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false

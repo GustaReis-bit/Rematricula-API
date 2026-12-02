@@ -10,6 +10,7 @@ import { AlunoModule } from './modules/aluno/aluno.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CursoModule } from './modules/curso/curso.module';
 import { DisciplinaModule } from './modules/disciplina/disciplina.module';
+import { HealthController } from './modules/health/health.controller';
 import { MatriculaModule } from './modules/matricula/matricula.module';
 import { PeriodoModule } from './modules/periodo/periodo.module';
 import { PreRequisitoModule } from './modules/prerequisito/prerequisito.module';
@@ -47,6 +48,7 @@ import { UsuarioModule } from './modules/usuario/usuario.module';
     TurmaModule,
     MatriculaModule,
   ],
+  controllers: [HealthController],
   providers: [
     // Ordem importa: primeiro autentica (JWT), depois verifica o papel (roles)
     { provide: APP_GUARD, useClass: JwtAuthGuard },

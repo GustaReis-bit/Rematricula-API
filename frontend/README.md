@@ -17,6 +17,7 @@ A API precisa estar rodando. Para ter dados de teste, rode `npm run seed:demo` n
 |---|---|
 | `npm run dev` | Servidor de desenvolvimento |
 | `npm run build` | Checagem de tipos + build de produção em `dist/` |
+| `npm test` | Testes (Vitest) |
 | `npm run lint` | Lint (oxlint) |
 | `npm run preview` | Serve o build localmente |
 

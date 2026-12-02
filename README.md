@@ -33,6 +33,15 @@ npm run seed:demo
 
 Com os dados de demonstração, entre no front como `maria@aluno.com` / `Aluno@12345`.
 
+## Testes
+
+Precisa do Docker, por causa do banco de teste:
+
+```bash
+npm run test:db    # sobe o banco de teste
+npm test           # testes da API e do front
+```
+
 ---
 
 ## Funcionalidades

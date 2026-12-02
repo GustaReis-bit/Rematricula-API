@@ -17,7 +17,12 @@ import { UsuarioModule } from './modules/usuario/usuario.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validate: validateEnv,
+      // Os testes apagam o banco: nunca podem enxergar a DATABASE_URL do .env
+      ignoreEnvFile: process.env.NODE_ENV === 'test',
+    }),
 
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],

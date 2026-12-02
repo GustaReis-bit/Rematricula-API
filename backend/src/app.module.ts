@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { opcoesDoBanco } from './config/database.config';
 import { validateEnv } from './config/env.validation';
 import { AlunoModule } from './modules/aluno/aluno.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -27,16 +28,12 @@ import { UsuarioModule } from './modules/usuario/usuario.module';
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        url: config.getOrThrow<string>('DATABASE_URL'),
-        // Supabase exige SSL; um Postgres local normalmente não usa
-        ssl: config.get('DB_SSL', 'true') === 'true' ? { rejectUnauthorized: false } : false,
+        ...opcoesDoBanco({
+          DATABASE_URL: config.getOrThrow<string>('DATABASE_URL'),
+          DB_SSL: config.get<string>('DB_SSL'),
+          DB_LOGGING: config.get<string>('DB_LOGGING'),
+        }),
         autoLoadEntities: true,
-        // Cria/ajusta as tabelas automaticamente. Use só em desenvolvimento.
-        synchronize: config.get('DB_SYNC', 'false') === 'true',
-        logging: config.get('DB_LOGGING', 'false') === 'true',
-        // Sem isso, uma rede instável faz a requisição ficar pendurada para sempre esperando o banco
-        extra: { connectionTimeoutMillis: 10_000 },
       }),
     }),
 

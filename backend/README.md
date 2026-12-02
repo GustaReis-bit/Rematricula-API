@@ -11,7 +11,7 @@ API REST para o processo de **rematrícula acadêmica**: cadastro de cursos, dis
 ## Como rodar
 
 ### 1. Pré-requisitos
-- Node.js 20+
+- Node.js 20.12+
 - Um banco PostgreSQL. O projeto usa o **Supabase**, mas qualquer Postgres funciona.
 
 ### 2. Instalação
@@ -29,15 +29,18 @@ cp .env.example .env
 | `JWT_SECRET` | ✅ | Segredo para assinar os tokens (mínimo de 32 caracteres). Gere um com `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. |
 | `JWT_EXPIRES_IN` | | Validade do token (padrão `1h`). |
 | `DB_SSL` | | `true` para o Supabase (padrão), `false` para Postgres local. |
-| `DB_SYNC` | | `true` cria e atualiza as tabelas automaticamente. **Use só em desenvolvimento.** |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | | Admin criado automaticamente na 1ª inicialização, se ainda não existir nenhum. |
-| `CORS_ORIGIN` | | Origem liberada para um front-end (padrão `*`). |
+| `CORS_ORIGIN` | em produção | Endereço do site que pode chamar a API; vários, separados por vírgula (padrão `*`, qualquer um). |
+| `TRUST_PROXY` | | Quantos proxies ficam na frente da API (padrão `0`). Define de onde vem o IP usado no limite de login. |
 | `PORT` | | Porta da API (padrão `3000`). |
 
 A API **não inicia** sem `DATABASE_URL` e `JWT_SECRET`, e mostra uma mensagem clara dizendo o que falta.
 
+Com `NODE_ENV=production`, ela também recusa `CORS_ORIGIN` vazio ou `*` e `ADMIN_PASSWORD` com menos de 12 caracteres.
+
 ### 4. Executar
 ```bash
+npm run db:migrate  # cria ou atualiza as tabelas (na 1ª vez e quando houver migration nova)
 npm run dev         # desenvolvimento, com reload automático
 npm run seed:demo   # popula dados de demonstração (com a API rodando)
 npm run typecheck   # checagem de tipos sem gerar build
@@ -143,9 +146,10 @@ Atalho: com a API rodando, `npm run seed:demo` cria tudo isso (e mais) automatic
 
 ```
 src/
-├── main.ts                     # bootstrap: validação, serialização, Swagger, CORS
+├── main.ts                     # inicialização da API
 ├── app.module.ts               # banco, guards globais (JWT + Roles)
-├── config/env.validation.ts    # valida o .env na inicialização
+├── config/                     # .env, conexão com o banco, CORS, Swagger
+├── database/                   # migrations
 ├── common/
 │   ├── decorators/             # @Public(), @Roles(), @CurrentUser()
 │   ├── guards/                 # JwtAuthGuard, RolesGuard
@@ -171,6 +175,17 @@ usuarios 1──1 alunos N──1 cursos 1──N disciplinas 1──N turmas
 
 ## Observação sobre o banco
 
-**RLS no Supabase:** o Supabase expõe o schema `public` pela API REST dele. Depois que as tabelas forem criadas, rode `npm run db:rls` para bloquear esse acesso público. A API não é afetada, porque conecta como dona das tabelas. Se criar uma tabela nova, inclua-a em `scripts/ativar-rls.mjs` e rode de novo.
+As tabelas só mudam por **migrations**, arquivos em `src/database/migrations/` que registram cada alteração. A API não altera o banco ao iniciar.
+
+Para mudar uma tabela:
+
+1. Altere a entidade (`*.entity.ts`).
+2. Com o banco do `.env` em dia, rode `npm run db:generate -- src/database/migrations/NomeDaMudanca`. O comando compara as entidades com o banco e escreve o arquivo, sem alterar nada.
+3. Leia o SQL gerado. Renomear uma coluna, por exemplo, pode virar "apagar e criar", o que perde os dados.
+4. Rode `npm run db:migrate` para aplicar.
+
+Os testes falham se uma entidade mudar sem a migration correspondente.
+
+**RLS no Supabase:** o Supabase expõe o schema `public` pela API REST dele. As migrations ativam o RLS, que bloqueia esse acesso público; a API não é afetada, porque conecta como dona das tabelas. Ao criar uma tabela, acrescente `ALTER TABLE "nome" ENABLE ROW LEVEL SECURITY` à migration (os testes também conferem isso).
 
 As tabelas da versão 2 usam nomes no plural (`usuarios`, `alunos`, `cursos`, `disciplinas`, `pre_requisitos`, `turmas`, `matriculas`). As tabelas da versão antiga (`admin`, `aluno`, `curso`, `disciplina`, `turma`, `matricula_aluno`, `pre_requisito`) não são mais usadas e podem ser apagadas no SQL Editor do Supabase.

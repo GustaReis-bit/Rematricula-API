@@ -16,9 +16,10 @@ Object.assign(process.env, {
   NODE_ENV: 'test', // faz a aplicação ignorar o .env
   DATABASE_URL: url,
   DB_SSL: 'false',
-  DB_SYNC: 'true',
   DB_LOGGING: 'false',
   JWT_SECRET: 'segredo-usado-somente-nos-testes-automatizados',
+  CORS_ORIGIN: 'https://site.teste',
+  TRUST_PROXY: '1',
   JWT_EXPIRES_IN: '1h',
   ADMIN_EMAIL: 'admin@teste.com',
   ADMIN_PASSWORD: 'Admin@12345',

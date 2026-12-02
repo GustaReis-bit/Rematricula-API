@@ -60,6 +60,8 @@ Todas as rotas exigem token JWT, **exceto** `POST /auth/login`.
 
 As senhas são guardadas com **bcrypt** e nunca aparecem nas respostas.
 
+Depois de **5 senhas incorretas** seguidas, o login daquele e-mail fica bloqueado por 15 minutos para aquele IP (resposta `429`). Acertar a senha zera a contagem. A contagem fica em memória: reiniciar a API a limpa.
+
 ---
 
 ## Regras da matrícula (`POST /matriculas`)

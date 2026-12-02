@@ -7,6 +7,7 @@ import { Role } from '../../common/enums/role.enum';
 import { AuthUser, JwtPayload } from '../../common/interfaces/auth-user.interface';
 import { Aluno } from '../aluno/aluno.entity';
 import { UsuarioService } from '../usuario/usuario.service';
+import { AlterarSenhaDto } from './dto/alterar-senha.dto';
 import { LoginDto, LoginResponseDto } from './dto/login.dto';
 
 @Injectable()
@@ -36,6 +37,10 @@ export class AuthService {
       token_type: 'Bearer',
       expires_in: this.config.get<string>('JWT_EXPIRES_IN', '1h'),
     };
+  }
+
+  alterarSenha(usuarioId: number, dto: AlterarSenhaDto) {
+    return this.usuarioService.alterarSenha(usuarioId, dto.senhaAtual, dto.novaSenha);
   }
 
   /** Chamado pela JwtStrategy a cada requisição: garante que o usuário ainda existe. */

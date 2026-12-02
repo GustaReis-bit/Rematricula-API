@@ -1,5 +1,7 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -10,6 +12,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { AuthUser } from '../../common/interfaces/auth-user.interface';
 import { AuthService } from './auth.service';
+import { AlterarSenhaDto } from './dto/alterar-senha.dto';
 import { LoginDto, LoginResponseDto, MeResponseDto } from './dto/login.dto';
 
 @ApiTags('Auth')
@@ -36,5 +39,15 @@ export class AuthController {
   @ApiOkResponse({ type: MeResponseDto })
   me(@CurrentUser() user: AuthUser) {
     return user;
+  }
+
+  @Patch('senha')
+  @ApiAuth()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Troca a própria senha (admin ou aluno)' })
+  @ApiNoContentResponse({ description: 'Senha alterada' })
+  @ApiBadRequestResponse({ description: 'Senha atual incorreta ou nova senha inválida' })
+  alterarSenha(@Body() dto: AlterarSenhaDto, @CurrentUser() user: AuthUser) {
+    return this.authService.alterarSenha(user.id, dto);
   }
 }

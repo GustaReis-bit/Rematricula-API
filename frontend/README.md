@@ -27,6 +27,7 @@ A API precisa estar rodando. Para ter dados de teste, rode `npm run seed:demo` n
 | `/login` | público | Login com e-mail e senha |
 | `/aluno/rematricula` | aluno | Turmas do curso por período, com status, vagas e grade semanal |
 | `/aluno/historico` | aluno | Matrículas por período, situação e resumo acadêmico |
+| `/aluno/perfil` e `/admin/perfil` | aluno · admin | Dados de acesso e troca da própria senha |
 | `/admin` | admin | Painel: situação da rematrícula, totais e turmas mais procuradas |
 | `/admin/periodos` | admin | Períodos letivos, janela de rematrícula e período atual |
 | `/admin/cursos` | admin | Cadastro de cursos |

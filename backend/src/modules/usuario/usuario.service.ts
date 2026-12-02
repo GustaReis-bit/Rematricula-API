@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, Logger, NotFoundException, OnApplicationBootstrap } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
@@ -87,6 +87,24 @@ export class UsuarioService implements OnApplicationBootstrap {
     if (data.senha) usuario.senha = await bcrypt.hash(data.senha, BCRYPT_ROUNDS);
 
     return repo.save(usuario);
+  }
+
+  /** Troca a própria senha, exigindo a atual. Erro é 400 (e não 401) porque o token continua válido. */
+  async alterarSenha(id: number, senhaAtual: string, novaSenha: string) {
+    const usuario = await this.repo
+      .createQueryBuilder('u')
+      .addSelect('u.senha')
+      .where('u.id = :id', { id })
+      .getOne();
+    if (!usuario) throw new NotFoundException('Usuário não encontrado');
+
+    if (!(await this.comparePassword(senhaAtual, usuario.senha))) {
+      throw new BadRequestException('A senha atual está incorreta');
+    }
+    if (senhaAtual === novaSenha) {
+      throw new BadRequestException('A nova senha deve ser diferente da atual');
+    }
+    await this.repo.update(id, { senha: await bcrypt.hash(novaSenha, BCRYPT_ROUNDS) });
   }
 
   comparePassword(senha: string, hash: string) {

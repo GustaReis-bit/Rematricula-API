@@ -84,6 +84,7 @@ Só matrículas `MATRICULADO` podem ser canceladas. O aluno cancela apenas com a
 |---|---|---|---|
 | POST | `/auth/login` | público | Login, retorna `access_token` |
 | GET | `/auth/me` | todos | Dados do token |
+| PATCH | `/auth/senha` | todos | Troca a própria senha (exige a atual) |
 | POST · GET | `/admins` | admin | Cadastra ou lista administradores |
 | GET | `/alunos/me` | aluno | Dados do aluno logado |
 | POST · GET · GET/:id · PATCH · DELETE | `/alunos` | admin | CRUD de alunos (`?cursoId=`) |
@@ -158,5 +159,7 @@ usuarios 1──1 alunos N──1 cursos 1──N disciplinas 1──N turmas
 ---
 
 ## Observação sobre o banco
+
+**RLS no Supabase:** o Supabase expõe o schema `public` pela API REST dele. Depois que as tabelas forem criadas, rode `npm run db:rls` para bloquear esse acesso público. A API não é afetada, porque conecta como dona das tabelas. Se criar uma tabela nova, inclua-a em `scripts/ativar-rls.mjs` e rode de novo.
 
 As tabelas da versão 2 usam nomes no plural (`usuarios`, `alunos`, `cursos`, `disciplinas`, `pre_requisitos`, `turmas`, `matriculas`). As tabelas da versão antiga (`admin`, `aluno`, `curso`, `disciplina`, `turma`, `matricula_aluno`, `pre_requisito`) não são mais usadas e podem ser apagadas no SQL Editor do Supabase.

@@ -16,6 +16,7 @@ import { AlunoLayout } from './pages/aluno/AlunoLayout'
 import { HistoricoPage } from './pages/aluno/HistoricoPage'
 import { RematriculaPage } from './pages/aluno/RematriculaPage'
 import { LoginPage } from './pages/LoginPage'
+import { PerfilPage } from './pages/PerfilPage'
 
 /** "/" leva cada perfil para a sua área. */
 function Inicio() {
@@ -34,6 +35,7 @@ export default function App() {
           <Route index element={<Navigate to="rematricula" replace />} />
           <Route path="rematricula" element={<RematriculaPage />} />
           <Route path="historico" element={<HistoricoPage />} />
+          <Route path="perfil" element={<PerfilPage />} />
         </Route>
       </Route>
 
@@ -48,6 +50,7 @@ export default function App() {
           <Route path="alunos" element={<AlunosPage />} />
           <Route path="alunos/:id" element={<AlunoDetalhePage />} />
           <Route path="administradores" element={<AdministradoresPage />} />
+          <Route path="perfil" element={<PerfilPage />} />
         </Route>
       </Route>
 

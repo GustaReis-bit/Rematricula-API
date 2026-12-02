@@ -1,4 +1,4 @@
-import { History, LogOut, NotebookPen } from 'lucide-react'
+import { History, LogOut, NotebookPen, UserRound } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import { Logo } from '../../components/Logo'
 import { Button } from '../../components/ui'
@@ -9,6 +9,7 @@ import { cx } from '../../lib/cx'
 const LINKS = [
   { to: '/aluno/rematricula', rotulo: 'Rematrícula', icone: NotebookPen },
   { to: '/aluno/historico', rotulo: 'Histórico', icone: History },
+  { to: '/aluno/perfil', rotulo: 'Meu perfil', icone: UserRound },
 ]
 
 export function AlunoLayout() {

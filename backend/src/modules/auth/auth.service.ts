@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -9,6 +9,7 @@ import { Aluno } from '../aluno/aluno.entity';
 import { UsuarioService } from '../usuario/usuario.service';
 import { AlterarSenhaDto } from './dto/alterar-senha.dto';
 import { LoginDto, LoginResponseDto } from './dto/login.dto';
+import { TentativasService } from './tentativas.service';
 
 @Injectable()
 export class AuthService {
@@ -16,14 +17,20 @@ export class AuthService {
     private readonly usuarioService: UsuarioService,
     private readonly jwtService: JwtService,
     private readonly config: ConfigService,
+    private readonly tentativas: TentativasService,
     @InjectRepository(Aluno) private readonly alunoRepo: Repository<Aluno>,
   ) {}
 
-  async login(dto: LoginDto): Promise<LoginResponseDto> {
-    const usuario = await this.usuarioService.findByEmailWithPassword(dto.email);
+  async login(dto: LoginDto, ip: string): Promise<LoginResponseDto> {
+    // Por e-mail + IP: errar a senha de alguém não bloqueia essa pessoa em outra rede
+    const chave = `login:${ip}:${dto.email.trim().toLowerCase()}`;
+    const usuario = await this.tentativas.executar(chave, async () => {
+      const encontrado = await this.usuarioService.findByEmailWithPassword(dto.email);
+      if (!encontrado) return null;
+      return (await this.usuarioService.comparePassword(dto.senha, encontrado.senha)) ? encontrado : null;
+    });
     // Mesma mensagem para e-mail inexistente e senha errada (não revela quais e-mails existem)
-    const senhaOk = usuario ? await this.usuarioService.comparePassword(dto.senha, usuario.senha) : false;
-    if (!usuario || !senhaOk) throw new UnauthorizedException('E-mail ou senha inválidos');
+    if (!usuario) throw new UnauthorizedException('E-mail ou senha inválidos');
 
     const payload: JwtPayload = { sub: usuario.id, email: usuario.email, role: usuario.role };
     if (usuario.role === Role.ALUNO) {
@@ -39,8 +46,16 @@ export class AuthService {
     };
   }
 
-  alterarSenha(usuarioId: number, dto: AlterarSenhaDto) {
-    return this.usuarioService.alterarSenha(usuarioId, dto.senhaAtual, dto.novaSenha);
+  /** Senha atual errada responde 400 (e não 401) porque o token continua válido. */
+  async alterarSenha(usuarioId: number, dto: AlterarSenhaDto) {
+    const senhaCorreta = await this.tentativas.executar(`senha:${usuarioId}`, async () =>
+      (await this.usuarioService.senhaConfere(usuarioId, dto.senhaAtual)) ? true : null,
+    );
+    if (!senhaCorreta) throw new BadRequestException('A senha atual está incorreta');
+    if (dto.senhaAtual === dto.novaSenha) {
+      throw new BadRequestException('A nova senha deve ser diferente da atual');
+    }
+    await this.usuarioService.update(usuarioId, { senha: dto.novaSenha });
   }
 
   /** Chamado pela JwtStrategy a cada requisição: garante que o usuário ainda existe. */

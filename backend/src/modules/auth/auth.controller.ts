@@ -1,10 +1,11 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Ip, Patch, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { ApiAuth } from '../../common/decorators/api-auth.decorator';
@@ -29,8 +30,9 @@ export class AuthController {
   })
   @ApiOkResponse({ type: LoginResponseDto })
   @ApiUnauthorizedResponse({ description: 'E-mail ou senha inválidos' })
-  login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+  @ApiTooManyRequestsResponse({ description: 'Bloqueado por 15 minutos após 5 senhas incorretas' })
+  login(@Body() dto: LoginDto, @Ip() ip: string) {
+    return this.authService.login(dto, ip);
   }
 
   @Get('me')
@@ -47,6 +49,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Troca a própria senha (admin ou aluno)' })
   @ApiNoContentResponse({ description: 'Senha alterada' })
   @ApiBadRequestResponse({ description: 'Senha atual incorreta ou nova senha inválida' })
+  @ApiTooManyRequestsResponse({ description: 'Bloqueado por 15 minutos após 5 senhas incorretas' })
   alterarSenha(@Body() dto: AlterarSenhaDto, @CurrentUser() user: AuthUser) {
     return this.authService.alterarSenha(user.id, dto);
   }

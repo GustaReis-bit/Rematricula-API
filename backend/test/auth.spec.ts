@@ -39,6 +39,20 @@ describe('Autenticação e permissões', () => {
       await tentar(SENHA, '8.8.8.8, 203.0.113.1').expect(429);
       await tentar(SENHA, '203.0.113.2').expect(200);
     });
+
+    it('com o cabeçalho do provedor, ele define o IP e o X-Forwarded-For é ignorado', async () => {
+      const { email } = await amb.aluno(cursoId);
+      const tentar = (senha: string, ip: string, encaminhado: string) =>
+        amb
+          .req('post', '/auth/login', undefined, { email, senha })
+          .set('CF-Connecting-IP', ip)
+          .set('X-Forwarded-For', encaminhado);
+
+      // Como no Render: o proxy muda a cada pedido, mas o visitante é o mesmo
+      for (let i = 0; i < 5; i++) await tentar('errada', '198.51.100.7', `10.0.0.${i}`).expect(401);
+      await tentar(SENHA, '198.51.100.7', '10.0.0.99').expect(429);
+      await tentar(SENHA, '198.51.100.8', '10.0.0.1').expect(200);
+    });
   });
 
   it('/health é público', async () => {

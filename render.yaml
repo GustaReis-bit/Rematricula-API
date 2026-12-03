@@ -16,8 +16,12 @@ services:
         value: '24'
       - key: JWT_SECRET
         generateValue: true
+      # O Render fica atrás da Cloudflare, que informa o IP do visitante neste cabeçalho.
+      # O X-Forwarded-For não serve: chega com o IP de um proxy diferente a cada pedido.
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
       - key: TRUST_PROXY
-        value: '1'
+        value: '0'
       # Preenchidas no painel do Render, nunca aqui
       - key: DATABASE_URL
         sync: false

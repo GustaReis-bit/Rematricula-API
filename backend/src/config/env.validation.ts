@@ -22,6 +22,10 @@ export function validateEnv(config: Record<string, unknown>) {
     throw new Error('TRUST_PROXY deve ser um número: quantos proxies ficam na frente da API (0 se nenhum).');
   }
 
+  if (config.CLIENT_IP_HEADER && !/^[A-Za-z0-9-]+$/.test(String(config.CLIENT_IP_HEADER))) {
+    throw new Error('CLIENT_IP_HEADER deve ser o nome de um cabeçalho, como cf-connecting-ip.');
+  }
+
   if (config.NODE_ENV === 'production') validarProducao(config);
 
   return config;

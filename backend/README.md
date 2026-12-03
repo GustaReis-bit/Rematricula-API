@@ -31,6 +31,7 @@ cp .env.example .env
 | `DB_SSL` | | `true` para o Supabase (padrão), `false` para Postgres local. |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | | Admin criado automaticamente na 1ª inicialização, se ainda não existir nenhum. |
 | `CORS_ORIGIN` | em produção | Endereço do site que pode chamar a API; vários, separados por vírgula (padrão `*`, qualquer um). |
+| `CLIENT_IP_HEADER` | | Cabeçalho com o IP do visitante, quando o provedor o informa (no Render: `cf-connecting-ip`). Tem prioridade sobre o `TRUST_PROXY`. |
 | `TRUST_PROXY` | | Quantos proxies ficam na frente da API (padrão `0`). Define de onde vem o IP usado no limite de login. |
 | `PORT` | | Porta da API (padrão `3000`). |
 

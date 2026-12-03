@@ -23,6 +23,11 @@ describe('Variáveis de ambiente', () => {
     expect(() => validateEnv({ ...base, TRUST_PROXY })).toThrow('TRUST_PROXY');
   });
 
+  it('CLIENT_IP_HEADER só aceita um nome de cabeçalho', () => {
+    expect(() => validateEnv({ ...base, CLIENT_IP_HEADER: 'cf-connecting-ip' })).not.toThrow();
+    expect(() => validateEnv({ ...base, CLIENT_IP_HEADER: 'x: y' })).toThrow('CLIENT_IP_HEADER');
+  });
+
   it('CORS_ORIGIN aceita vários endereços e ignora a barra final', () => {
     expect(origensPermitidas('https://a.com/, https://b.com')).toEqual(['https://a.com', 'https://b.com']);
     expect(origensPermitidas()).toBe('*');

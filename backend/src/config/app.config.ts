@@ -1,4 +1,5 @@
 import { ClassSerializerInterceptor, INestApplication, ValidationPipe } from '@nestjs/common';
+import type { Request } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { HttpAdapterHost, Reflector } from '@nestjs/core';
 import { DatabaseUnavailableFilter } from '../common/filters/database-unavailable.filter';
@@ -13,6 +14,7 @@ export function configurarApp(app: INestApplication) {
   // Atrás de um proxy, o IP do visitante vem no cabeçalho X-Forwarded-For. O limite de login depende dele,
   // e um número maior que o real deixaria o visitante inventar o próprio IP.
   app.getHttpAdapter().getInstance().set('trust proxy', Number(config.get('TRUST_PROXY', '0')));
+  usarCabecalhoDeIp(app, config.get<string>('CLIENT_IP_HEADER'));
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -28,4 +30,20 @@ export function configurarApp(app: INestApplication) {
     new DatabaseUnavailableFilter(app.get(HttpAdapterHost).httpAdapter),
     new TypeOrmExceptionFilter(),
   );
+}
+
+/**
+ * Alguns provedores informam o IP do visitante num cabeçalho próprio, que o visitante não consegue forjar.
+ * No Render, que fica atrás da Cloudflare, é o CF-Connecting-IP. Sem o cabeçalho, vale o IP calculado pelo TRUST_PROXY.
+ */
+function usarCabecalhoDeIp(app: INestApplication, cabecalho?: string) {
+  if (!cabecalho) return;
+  const nome = cabecalho.toLowerCase();
+  app.use((req: Request, _res: unknown, next: () => void) => {
+    const valor = req.headers[nome];
+    if (typeof valor === 'string' && valor.trim()) {
+      Object.defineProperty(req, 'ip', { value: valor.trim(), configurable: true });
+    }
+    next();
+  });
 }

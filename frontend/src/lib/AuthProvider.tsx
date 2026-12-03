@@ -29,7 +29,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!tokenStorage.get()) return
     api<AuthUser>('/auth/me')
       .then(setUser)
-      .catch(() => tokenStorage.clear())
+      // Token inválido (401) já é tratado acima; uma falha de rede não deve encerrar a sessão
+      .catch(() => {})
       .finally(() => setCarregando(false))
   }, [])
 

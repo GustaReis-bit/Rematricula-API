@@ -1,4 +1,6 @@
-const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:3000'
+import { acordarApi, apiRespondeu } from './acordar'
+
+const API_URL = ((import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:3000').replace(/\/+$/, '')
 const TOKEN_KEY = 'rematricula.token'
 /** Um pouco acima do tempo limite de conexão ao banco na API (10s), para a API responder primeiro. */
 const TEMPO_LIMITE_MS = 15_000
@@ -26,9 +28,16 @@ export function setUnauthorizedHandler(handler: () => void) {
   onUnauthorized = handler
 }
 
+/** Publicada, a API pode estar dormindo. Na sua máquina, se ela não responde é porque não está rodando. */
+export const esperarApi = () => (import.meta.env.PROD ? acordarApi(API_URL) : Promise.resolve(true))
+
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 
 export async function api<T>(path: string, options: { method?: Method; body?: unknown } = {}): Promise<T> {
+  if (!(await esperarApi())) {
+    throw new ApiError(0, 'O servidor não respondeu. Verifique sua conexão com a internet e tente novamente.')
+  }
+
   const token = tokenStorage.get()
 
   let response: Response
@@ -46,8 +55,14 @@ export async function api<T>(path: string, options: { method?: Method; body?: un
     if (erro instanceof DOMException && erro.name === 'TimeoutError') {
       throw new ApiError(0, 'A API demorou demais para responder. Verifique sua conexão com a internet e tente novamente.')
     }
-    throw new ApiError(0, 'Não foi possível conectar à API. Verifique se o back-end está rodando.')
+    throw new ApiError(
+      0,
+      import.meta.env.PROD
+        ? 'Não foi possível conectar ao servidor. Verifique sua conexão com a internet e tente novamente.'
+        : 'Não foi possível conectar à API. Verifique se o back-end está rodando.',
+    )
   }
+  apiRespondeu()
 
   if (response.status === 204) return undefined as T
 

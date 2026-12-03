@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 
 export const MAX_TENTATIVAS = 5;
 export const BLOQUEIO_MS = 15 * 60 * 1000;
@@ -18,6 +18,7 @@ interface Registro {
  */
 @Injectable()
 export class TentativasService {
+  private readonly logger = new Logger('Tentativas');
   private readonly registros = new Map<string, Registro>();
 
   /**
@@ -29,6 +30,7 @@ export class TentativasService {
     try {
       const resultado = await verificar();
       if (resultado !== null) this.registros.delete(chave);
+      else if (this.registros.get(chave)?.tentativas === MAX_TENTATIVAS) this.logger.warn(`Bloqueado por 15 min: ${chave}`);
       return resultado;
     } catch (erro) {
       // Falha que não é senha errada (ex.: banco fora do ar) não conta contra o usuário

@@ -20,6 +20,7 @@ Object.assign(process.env, {
   JWT_SECRET: 'segredo-usado-somente-nos-testes-automatizados',
   CORS_ORIGIN: 'https://site.teste',
   TRUST_PROXY: '1',
+  CLIENT_IP_HEADER: 'cf-connecting-ip',
   JWT_EXPIRES_IN: '1h',
   ADMIN_EMAIL: 'admin@teste.com',
   ADMIN_PASSWORD: 'Admin@12345',

@@ -25,7 +25,7 @@ describe('acordarApi', () => {
     fetchFalso.mockResolvedValue({ ok: true })
     expect(await acordar.acordarApi('http://api')).toBe(true)
     expect(await acordar.acordarApi('http://api')).toBe(true)
-    expect(fetchFalso).toHaveBeenCalledExactlyOnceWith('http://api/health', expect.anything())
+    expect(fetchFalso).toHaveBeenCalledExactlyOnceWith('http://api/status', expect.anything())
     expect(toast.loading).not.toHaveBeenCalled()
   })
 

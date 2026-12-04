@@ -64,7 +64,7 @@ Swagger: **http://localhost:3000/docs**
 
 ## Autenticação e perfis
 
-Todas as rotas exigem token JWT, **exceto** `POST /auth/login` e `GET /health` (diz se a API está no ar).
+Todas as rotas exigem token JWT, **exceto** `POST /auth/login` e `GET /status` (diz se a API está no ar).
 
 | Perfil | Como é criado | O que pode fazer |
 |---|---|---|

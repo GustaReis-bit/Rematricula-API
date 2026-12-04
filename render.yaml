@@ -9,7 +9,7 @@ services:
     # --include=dev: o TypeScript é necessário para compilar
     buildCommand: npm ci --include=dev && npm run db:migrate
     startCommand: npm start
-    healthCheckPath: /health
+    healthCheckPath: /status
     autoDeployTrigger: checksPass # publica a main só se o CI passar
     envVars:
       - key: NODE_VERSION

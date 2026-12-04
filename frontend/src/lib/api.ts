@@ -34,9 +34,8 @@ export const esperarApi = () => (import.meta.env.PROD ? acordarApi(API_URL) : Pr
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 
 export async function api<T>(path: string, options: { method?: Method; body?: unknown } = {}): Promise<T> {
-  if (!(await esperarApi())) {
-    throw new ApiError(0, 'O servidor não respondeu. Verifique sua conexão com a internet e tente novamente.')
-  }
+  // Mesmo se a verificação falhar (ex.: bloqueada por uma extensão), tenta o pedido: o erro dele é o que importa
+  await esperarApi()
 
   const token = tokenStorage.get()
 

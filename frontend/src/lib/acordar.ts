@@ -15,7 +15,9 @@ export function apiRespondeu() {
   ultimaResposta = Date.now()
 }
 
-/** Espera a API estar no ar. Devolve false se ela não responder a tempo. Chamadas simultâneas esperam juntas. */
+/**
+ * Espera a API estar no ar. A rota é /status, e não /health, porque o escudo do Brave bloqueia `onrender.com/health`.
+ * Devolve false se ela não responder a tempo. Chamadas simultâneas esperam juntas. */
 export function acordarApi(apiUrl: string): Promise<boolean> {
   if (Date.now() - ultimaResposta < DORME_APOS_MS) return Promise.resolve(true)
   emAndamento ??= esperar(apiUrl).finally(() => {
@@ -34,7 +36,7 @@ async function esperar(apiUrl: string) {
   try {
     while (Date.now() < limite) {
       if (!navigator.onLine) return false
-      const ok = await fetch(`${apiUrl}/health`, { signal: AbortSignal.timeout(TENTATIVA_MS) }).then(
+      const ok = await fetch(`${apiUrl}/status`, { signal: AbortSignal.timeout(TENTATIVA_MS) }).then(
         (r) => r.ok,
         () => false,
       )

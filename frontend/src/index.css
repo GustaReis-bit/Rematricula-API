@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* dark: só na tela, para a impressão (comprovante) sair sempre clara */
+@custom-variant dark {
+  @media screen {
+    &:where(.dark, .dark *) {
+      @slot;
+    }
+  }
+}
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
@@ -13,6 +22,56 @@
   --color-brand-700: #234075;
   --color-brand-800: #1f3a5f;
   --color-brand-900: #172a45;
+
+  /* Fundo de cartões, menus e janelas (branco no tema claro) */
+  --color-superficie: #ffffff;
+}
+
+/*
+ * Modo escuro: em vez de repetir "dark:" em cada tela, os tons neutros (slate) se invertem
+ * e as cores de destaque claras (fundos -50, bordas -200, textos -700) viram versões escuras.
+ * Só na tela: na impressão vale o tema claro.
+ */
+@media screen {
+  .dark {
+    color-scheme: dark;
+
+    --color-superficie: #131c2f;
+
+    --color-slate-50: #0b1222;
+    --color-slate-100: #1a2436;
+    --color-slate-200: #26324a;
+    --color-slate-300: #3a475e;
+    --color-slate-400: #7d8aa0;
+    --color-slate-500: #94a3b8;
+    --color-slate-600: #b4c0d0;
+    --color-slate-700: #cbd5e1;
+    --color-slate-800: #e2e8f0;
+    --color-slate-900: #f1f5f9;
+    --color-slate-950: #f8fafc;
+
+    /* Marca: só os tons usados como fundo claro ou texto; os escuros (botões, logo) ficam iguais */
+    --color-brand-50: #1a2a45;
+    --color-brand-200: #2b4069;
+    --color-brand-600: #8fb0e3;
+    --color-brand-700: #a9c2ea;
+
+    --color-red-50: #3b1518;
+    --color-red-200: #6b2a2f;
+    --color-red-700: #fca5a5;
+    --color-emerald-50: #0f2e22;
+    --color-emerald-200: #1f5640;
+    --color-emerald-300: #2a6b50;
+    --color-emerald-700: #6ee7b7;
+    --color-emerald-800: #a7f3d0;
+    --color-amber-50: #33240b;
+    --color-amber-200: #5c4214;
+    --color-amber-700: #fcd34d;
+    --color-amber-800: #fde68a;
+    --color-sky-50: #0c2a3b;
+    --color-sky-200: #18506e;
+    --color-sky-700: #7dd3fc;
+  }
 }
 
 body {

@@ -26,14 +26,14 @@ export function Modal({ aberto, titulo, descricao, onFechar, children, largura =
   if (!aberto) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 pt-[10vh]" onMouseDown={onFechar}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 dark:bg-black/60 pt-[10vh]" onMouseDown={onFechar}>
       <div
         ref={painel}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-titulo"
         onMouseDown={(e) => e.stopPropagation()}
-        className={`w-full ${largura === 'lg' ? 'max-w-2xl' : 'max-w-lg'} rounded-xl bg-white shadow-xl ring-1 ring-slate-200`}
+        className={`w-full ${largura === 'lg' ? 'max-w-2xl' : 'max-w-lg'} rounded-xl bg-superficie shadow-xl ring-1 ring-slate-200`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
           <div>

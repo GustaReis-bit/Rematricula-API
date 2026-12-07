@@ -73,7 +73,7 @@ export function DashboardPage() {
             </div>
           )}
         </div>
-        <Link to="/admin/periodos" className="flex items-center gap-1 text-sm font-medium text-brand-700 hover:text-brand-800">
+        <Link to="/admin/periodos" className="flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline">
           Gerenciar períodos <ArrowRight className="size-4" />
         </Link>
       </Card>

@@ -1,5 +1,6 @@
 import { BookOpen, CalendarRange, GraduationCap, LayoutDashboard, Library, LogOut, ShieldCheck, UserRound, Users } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
+import { BotaoTema } from '../../components/BotaoTema'
 import { Logo } from '../../components/Logo'
 import { Button } from '../../components/ui'
 import { useAuth } from '../../lib/auth-context'
@@ -28,10 +29,13 @@ export function AdminLayout() {
   return (
     <div className="min-h-screen lg:flex">
       {/* Menu lateral (no celular vira uma barra no topo) */}
-      <aside className="border-b border-slate-200 bg-white lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col lg:border-b-0 lg:border-r">
+      <aside className="border-b border-slate-200 bg-superficie lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col lg:border-b-0 lg:border-r">
         <div className="flex h-16 items-center justify-between px-4 lg:px-5">
           <Logo />
-          <span className="rounded-md bg-brand-800 px-2 py-0.5 text-xs font-medium text-white">Admin</span>
+          <div className="flex items-center gap-1">
+            <BotaoTema />
+            <span className="rounded-md bg-brand-800 px-2 py-0.5 text-xs font-medium text-white">Admin</span>
+          </div>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible lg:pb-0 lg:pt-2">
           {MENU.map(({ to, rotulo, icone: Icone, fim }) => (

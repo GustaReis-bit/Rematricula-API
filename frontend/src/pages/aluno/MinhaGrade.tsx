@@ -1,4 +1,5 @@
-import { CalendarDays } from 'lucide-react'
+import { CalendarDays, FileText } from 'lucide-react'
+import { Link } from 'react-router'
 import { Card, Vazio } from '../../components/ui'
 import { DIAS, DIA_LABEL } from '../../lib/format'
 import type { Matricula } from '../../lib/types'
@@ -13,11 +14,14 @@ export function MinhaGrade({ matriculas, periodo }: { matriculas: Matricula[]; p
 
   return (
     <Card className="overflow-hidden">
-      <div className="border-b border-slate-200 bg-slate-50 px-5 py-4">
-        <h2 className="font-semibold text-slate-900">Minha grade · {periodo}</h2>
-        <p className="text-sm text-slate-500">
-          {matriculas.length} disciplina{matriculas.length === 1 ? '' : 's'} · {cargaTotal}h
-        </p>
+      <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4">
+        <div>
+          <h2 className="font-semibold text-slate-900">Minha grade · {periodo}</h2>
+          <p className="text-sm text-slate-500">
+            {matriculas.length} disciplina{matriculas.length === 1 ? '' : 's'} · {cargaTotal}h
+          </p>
+        </div>
+        {matriculas.length > 0 && <LinkComprovante periodo={periodo} />}
       </div>
 
       {dias.length === 0 ? (
@@ -49,5 +53,18 @@ export function MinhaGrade({ matriculas, periodo }: { matriculas: Matricula[]; p
         </ul>
       )}
     </Card>
+  )
+}
+
+/** Leva ao comprovante de matrícula do período. */
+export function LinkComprovante({ periodo }: { periodo: string }) {
+  return (
+    <Link
+      to={`/aluno/comprovante?periodo=${encodeURIComponent(periodo)}`}
+      className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-brand-700 hover:bg-brand-50"
+    >
+      <FileText className="size-4" />
+      Comprovante
+    </Link>
   )
 }

@@ -5,6 +5,7 @@ import { useCancelarMatricula, useMinhasMatriculas, usePeriodoAtual } from '../.
 import { podeMexerNoPeriodo, type JanelaRematricula } from '../../lib/elegibilidade'
 import { data, horario, ordenarPeriodos, periodoExtenso, SITUACAO_LABEL } from '../../lib/format'
 import type { Matricula, SituacaoMatricula } from '../../lib/types'
+import { LinkComprovante } from './MinhaGrade'
 
 const TOM_SITUACAO: Record<SituacaoMatricula, 'info' | 'sucesso' | 'perigo'> = {
   MATRICULADO: 'info',
@@ -91,9 +92,12 @@ function Periodo({
 }) {
   return (
     <Card className="overflow-hidden">
-      <div className="flex items-baseline justify-between border-b border-slate-200 bg-slate-50 px-5 py-3">
-        <h2 className="font-semibold text-slate-900">{periodo}</h2>
-        <span className="text-sm text-slate-500">{periodoExtenso(periodo)}</span>
+      <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3">
+        <div className="flex items-baseline gap-3">
+          <h2 className="font-semibold text-slate-900">{periodo}</h2>
+          <span className="text-sm text-slate-500">{periodoExtenso(periodo)}</span>
+        </div>
+        <LinkComprovante periodo={periodo} />
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">

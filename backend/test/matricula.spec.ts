@@ -39,6 +39,8 @@ describe('Regras de matrícula', () => {
 
     const porTurma = await amb.req('get', `/matriculas?turmaId=${turma.id}`, amb.admin).expect(200);
     expect(porTurma.body).toHaveLength(1);
+    // Nome, RA e curso do aluno vêm junto: o admin exporta essa lista em CSV
+    expect(porTurma.body[0].aluno).toMatchObject({ ra: expect.any(String), usuario: { nome: expect.any(String) }, curso: { id: cursoId } });
     const porPeriodo = await amb.req('get', `/matriculas?periodoLetivo=${turma.periodoLetivo}`, amb.admin).expect(200);
     expect(porPeriodo.body.length).toBeGreaterThanOrEqual(1);
     const porSituacao = await amb.req('get', '/matriculas?situacao=MATRICULADO', amb.admin).expect(200);

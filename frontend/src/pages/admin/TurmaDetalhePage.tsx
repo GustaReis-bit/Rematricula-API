@@ -1,10 +1,11 @@
-import { ArrowLeft, Check, ClipboardList, RotateCcw, X } from 'lucide-react'
+import { ArrowLeft, Check, ClipboardList, Download, RotateCcw, X } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Cabecalho } from '../../components/Cabecalho'
 import { Tabela, Td } from '../../components/Tabela'
 import { Badge, BotaoConfirmar, Button, Card, Carregando, Erro, Vazio } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useAcao, useMatriculas, useTurma } from '../../hooks/useAdmin'
+import { baixarCsv, csvDeMatriculas, paraNomeDeArquivo } from '../../lib/csv'
 import { data, horario, SITUACAO_LABEL } from '../../lib/format'
 import type { Matricula, SituacaoMatricula } from '../../lib/types'
 import { Ocupacao } from './TurmasPage'
@@ -51,15 +52,28 @@ export function TurmaDetalhePage() {
         titulo={`${t.disciplina.codigo} · ${t.disciplina.nome}`}
         descricao={`${t.professor} · ${horario(t)} · ${t.periodoLetivo}`}
         acoes={
-          emCurso.length > 0 && (
-            <BotaoConfirmar
-              rotulo={`Aprovar todos em curso (${emCurso.length})`}
-              icone={Check}
-              pergunta={`Aprovar ${emCurso.length} aluno(s)?`}
-              carregando={aprovarTodos.isPending}
-              onConfirmar={() => aprovarTodos.mutate(undefined)}
-            />
-          )
+          <>
+            {(matriculas.data?.length ?? 0) > 0 && (
+              <Button
+                variante="secondary"
+                icone={Download}
+                onClick={() =>
+                  baixarCsv(`turma-${paraNomeDeArquivo(`${t.disciplina.codigo} ${t.periodoLetivo}`)}-${t.id}.csv`, csvDeMatriculas(matriculas.data ?? []))
+                }
+              >
+                Exportar CSV
+              </Button>
+            )}
+            {emCurso.length > 0 && (
+              <BotaoConfirmar
+                rotulo={`Aprovar todos em curso (${emCurso.length})`}
+                icone={Check}
+                pergunta={`Aprovar ${emCurso.length} aluno(s)?`}
+                carregando={aprovarTodos.isPending}
+                onConfirmar={() => aprovarTodos.mutate(undefined)}
+              />
+            )}
+          </>
         }
       />
 

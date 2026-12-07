@@ -1,10 +1,11 @@
-import { ArrowRight, CalendarRange, ClipboardCheck, Library, Users } from 'lucide-react'
+import { ArrowRight, CalendarRange, ClipboardCheck, Download, Library, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { Cabecalho } from '../../components/Cabecalho'
-import { Badge, Card, Carregando, Erro } from '../../components/ui'
+import { Badge, Button, Card, Carregando, Erro } from '../../components/ui'
 import { useAlunos, useMatriculas, useTurmas } from '../../hooks/useAdmin'
 import { usePeriodoAtual } from '../../hooks/useAluno'
+import { baixarCsv, csvDeMatriculas } from '../../lib/csv'
 import { dataHora } from '../../lib/format'
 import { SituacaoJanelaBadge } from './PeriodosPage'
 
@@ -37,7 +38,18 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <Cabecalho titulo="Painel" descricao="Visão geral da rematrícula." />
+      <Cabecalho
+        titulo="Painel"
+        descricao="Visão geral da rematrícula."
+        acoes={
+          codigo &&
+          doPeriodo.length > 0 && (
+            <Button variante="secondary" icone={Download} onClick={() => baixarCsv(`matriculas-${codigo}.csv`, csvDeMatriculas(doPeriodo))}>
+              Exportar matrículas de {codigo} (CSV)
+            </Button>
+          )
+        }
+      />
 
       <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">

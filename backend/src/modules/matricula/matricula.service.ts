@@ -128,7 +128,7 @@ export class MatriculaService {
     }
     return this.repo.find({
       where,
-      relations: { aluno: true, turma: { disciplina: true } },
+      relations: { aluno: { curso: true }, turma: { disciplina: true } },
       order: { dataMatricula: 'DESC' },
     });
   }

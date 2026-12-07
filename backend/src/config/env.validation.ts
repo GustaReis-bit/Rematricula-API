@@ -1,3 +1,5 @@
+import { ehSenhaDeExemplo } from '../common/senhas-de-exemplo';
+
 /**
  * Valida as variáveis de ambiente na inicialização.
  * A API não sobe sem as variáveis obrigatórias (falha rápida e clara).
@@ -39,6 +41,9 @@ function validarProducao(config: Record<string, unknown>) {
   }
 
   const senha = config.ADMIN_PASSWORD;
+  if (senha && ehSenhaDeExemplo(String(senha))) {
+    throw new Error('Em produção, ADMIN_PASSWORD não pode ser a senha de exemplo do .env.example (ela é pública).');
+  }
   if (senha && String(senha).length < 12) {
     throw new Error('Em produção, ADMIN_PASSWORD deve ter pelo menos 12 caracteres.');
   }

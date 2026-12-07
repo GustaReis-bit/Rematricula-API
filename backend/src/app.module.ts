@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { TrocaDeSenhaGuard } from './common/guards/troca-de-senha.guard';
 import { opcoesDoBanco } from './config/database.config';
 import { validateEnv } from './config/env.validation';
 import { AlunoModule } from './modules/aluno/aluno.module';
@@ -52,6 +53,7 @@ import { UsuarioModule } from './modules/usuario/usuario.module';
   providers: [
     // Ordem importa: primeiro autentica (JWT), depois verifica o papel (roles)
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: TrocaDeSenhaGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })

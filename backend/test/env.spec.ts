@@ -14,7 +14,8 @@ describe('Variáveis de ambiente', () => {
   });
 
   it('em produção, recusa a senha de admin do exemplo, mas aceita não definir nenhuma', () => {
-    expect(() => validateEnv({ ...producao, ADMIN_PASSWORD: 'Admin@12345' })).toThrow('ADMIN_PASSWORD');
+    expect(() => validateEnv({ ...producao, ADMIN_PASSWORD: 'Admin@12345' })).toThrow('senha de exemplo');
+    expect(() => validateEnv({ ...producao, ADMIN_PASSWORD: 'curta-123' })).toThrow('12 caracteres');
     expect(() => validateEnv({ ...producao, ADMIN_PASSWORD: 'uma-senha-bem-longa' })).not.toThrow();
     expect(() => validateEnv(producao)).not.toThrow();
   });

@@ -8,6 +8,8 @@ export interface JwtPayload {
   alunoId?: number;
   /** Versão da sessão do usuário quando o token foi emitido (ver Usuario.versaoSessao). */
   ver?: number;
+  /** Entrou com uma senha de exemplo: só pode trocar a senha (ver TrocaDeSenhaGuard). */
+  trocarSenha?: true;
 }
 
 /** Usuário autenticado disponível em `req.user` (via @CurrentUser()). */
@@ -17,4 +19,5 @@ export interface AuthUser {
   email: string;
   role: Role;
   alunoId?: number;
+  trocarSenha?: boolean;
 }

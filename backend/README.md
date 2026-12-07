@@ -105,7 +105,7 @@ Só matrículas `MATRICULADO` podem ser canceladas. O aluno cancela apenas com a
 | POST · GET | `/admins` | admin | Cadastra ou lista administradores |
 | DELETE | `/admins/:id` | admin | Remove um administrador. Não remove a própria conta nem o último admin, e o acesso do removido acaba na hora |
 | GET | `/alunos/me` | aluno | Dados do aluno logado |
-| POST · GET · GET/:id · PATCH · DELETE | `/alunos` | admin | CRUD de alunos (`?cursoId=`) |
+| POST · GET · GET/:id · PATCH · DELETE | `/alunos` | admin | CRUD de alunos. A lista é paginada (`?pagina=1&porPagina=20`, máximo 100), filtra por curso (`?cursoId=`) e busca no nome, no e-mail e no RA ignorando maiúsculas e acentos (`?busca=joao`). Responde `{ itens, total, pagina, porPagina, totalPaginas }` |
 | GET | `/periodos/atual` | todos | Período da rematrícula e se ela está aberta agora |
 | GET | `/periodos` | todos | Lista os períodos letivos |
 | POST · PATCH · DELETE | `/periodos` | admin | Cadastra o período, a janela de rematrícula e qual é o atual |

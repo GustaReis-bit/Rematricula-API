@@ -12,7 +12,7 @@ import { SituacaoJanelaBadge } from './PeriodosPage'
 export function DashboardPage() {
   const atual = usePeriodoAtual()
   const codigo = atual.data?.periodo?.codigo
-  const alunos = useAlunos()
+  const alunos = useAlunos({ porPagina: 1 }) // só o total interessa aqui
   const turmas = useTurmas({ periodoLetivo: codigo })
   const matriculas = useMatriculas({ periodoLetivo: codigo }, codigo !== undefined)
 
@@ -31,7 +31,7 @@ export function DashboardPage() {
     .slice(0, 5)
 
   const cards: { icone: LucideIcon; rotulo: string; valor: number; detalhe: string; to: string }[] = [
-    { icone: Users, rotulo: 'Alunos', valor: alunos.data!.length, detalhe: 'cadastrados', to: '/admin/alunos' },
+    { icone: Users, rotulo: 'Alunos', valor: alunos.data!.total, detalhe: 'cadastrados', to: '/admin/alunos' },
     { icone: Library, rotulo: 'Turmas', valor: turmasPeriodo.length, detalhe: `${lotadas} lotada(s)`, to: '/admin/turmas' },
     { icone: ClipboardCheck, rotulo: 'Matrículas', valor: doPeriodo.length, detalhe: `${aguardando} aguardando resultado`, to: '/admin/turmas' },
   ]

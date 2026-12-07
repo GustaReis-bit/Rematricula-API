@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Role } from '../../common/enums/role.enum';
+import { ehSenhaDeExemplo } from '../../common/senhas-de-exemplo';
 import { AuthUser, JwtPayload } from '../../common/interfaces/auth-user.interface';
 import { Aluno } from '../aluno/aluno.entity';
 import { Usuario } from '../usuario/usuario.entity';
@@ -32,11 +33,22 @@ export class AuthService {
     });
     // Mesma mensagem para e-mail inexistente e senha errada (não revela quais e-mails existem)
     if (!usuario) throw new UnauthorizedException('E-mail ou senha inválidos');
-    return this.emitirToken(usuario);
+    return this.emitirToken(usuario, this.bloquearSenhasDeExemplo() && ehSenhaDeExemplo(dto.senha));
   }
 
-  private async emitirToken(usuario: Usuario): Promise<LoginResponseDto> {
+  /**
+   * Em produção, as senhas de exemplo (públicas no repositório) só servem para trocar a senha.
+   * Em desenvolvimento ficam liberadas, para os dados de demonstração funcionarem.
+   */
+  private bloquearSenhasDeExemplo() {
+    return (
+      this.config.get<string>('NODE_ENV') === 'production' || this.config.get<string>('BLOQUEAR_SENHAS_DE_EXEMPLO') === 'true'
+    );
+  }
+
+  private async emitirToken(usuario: Usuario, trocarSenha = false): Promise<LoginResponseDto> {
     const payload: JwtPayload = { sub: usuario.id, email: usuario.email, role: usuario.role, ver: usuario.versaoSessao };
+    if (trocarSenha) payload.trocarSenha = true;
     if (usuario.role === Role.ALUNO) {
       const aluno = await this.alunoRepo.findOne({ where: { usuario: { id: usuario.id } } });
       if (!aluno) throw new UnauthorizedException('Cadastro de aluno não encontrado');
@@ -62,6 +74,9 @@ export class AuthService {
     if (dto.senhaAtual === dto.novaSenha) {
       throw new BadRequestException('A nova senha deve ser diferente da atual');
     }
+    if (ehSenhaDeExemplo(dto.novaSenha)) {
+      throw new BadRequestException('Essa é uma senha de exemplo, que é pública. Escolha outra.');
+    }
     const usuario = await this.usuarioService.update(usuarioId, { senha: dto.novaSenha });
     return this.emitirToken(usuario);
   }
@@ -80,6 +95,7 @@ export class AuthService {
       email: usuario.email,
       role: usuario.role,
       alunoId: payload.alunoId,
+      ...(payload.trocarSenha ? { trocarSenha: true } : {}),
     };
   }
 }

@@ -43,7 +43,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return me
   }, [])
 
-  const value = useMemo(() => ({ user, carregando, login, logout }), [user, carregando, login, logout])
+  const trocarToken = useCallback(
+    async (token: string) => {
+      tokenStorage.set(token)
+      setUser(await api<AuthUser>('/auth/me'))
+      queryClient.clear() // dados pedidos com o token antigo podem ter vindo como erro (403)
+    },
+    [queryClient],
+  )
+
+  const value = useMemo(() => ({ user, carregando, login, logout, trocarToken }), [user, carregando, login, logout, trocarToken])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

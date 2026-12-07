@@ -10,6 +10,8 @@ export interface AuthUser {
   email: string
   role: Role
   alunoId?: number
+  /** Entrou com uma senha de exemplo (pública): só pode trocar a senha. */
+  trocarSenha?: boolean
 }
 
 export interface LoginResponse {

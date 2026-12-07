@@ -39,4 +39,11 @@ export class MeResponseDto {
 
   @ApiProperty({ example: 1, required: false, description: 'Presente apenas para alunos' })
   alunoId?: number;
+
+  @ApiProperty({
+    example: true,
+    required: false,
+    description: 'Presente quando a pessoa entrou com uma senha de exemplo: só pode trocar a senha',
+  })
+  trocarSenha?: boolean;
 }

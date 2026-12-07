@@ -1,11 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
-import { KeyRound } from 'lucide-react'
+import { KeyRound, ShieldAlert } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Cabecalho } from '../components/Cabecalho'
 import { Campo } from '../components/form'
 import { Button, Card } from '../components/ui'
-import { api, tokenStorage } from '../lib/api'
+import { api } from '../lib/api'
 import { useAuth } from '../lib/auth-context'
 import { classeInput } from '../lib/estilos'
 import type { LoginResponse } from '../lib/types'
@@ -17,6 +17,18 @@ export function PerfilPage() {
   return (
     <div className="space-y-6">
       <Cabecalho titulo="Meu perfil" descricao="Seus dados de acesso." />
+      {user?.trocarSenha && (
+        <div role="alert" className="flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-800 ring-1 ring-inset ring-amber-200">
+          <ShieldAlert className="mt-0.5 size-5 shrink-0" />
+          <div>
+            <p className="font-semibold">Troque sua senha para continuar</p>
+            <p>
+              Você entrou com uma senha de exemplo, que aparece no código do projeto e qualquer pessoa conhece. Escolha uma
+              senha nova abaixo; depois disso, o resto do sistema é liberado.
+            </p>
+          </div>
+        </div>
+      )}
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Card className="p-6">
           <h2 className="font-semibold text-slate-900">Dados</h2>
@@ -45,6 +57,7 @@ export function PerfilPage() {
 }
 
 function FormSenha({ email }: { email: string }) {
+  const { trocarToken } = useAuth()
   const [senhaAtual, setSenhaAtual] = useState('')
   const [novaSenha, setNovaSenha] = useState('')
   const [confirmacao, setConfirmacao] = useState('')
@@ -52,9 +65,9 @@ function FormSenha({ email }: { email: string }) {
 
   const alterar = useMutation({
     mutationFn: () => api<LoginResponse>('/auth/senha', { method: 'PATCH', body: { senhaAtual, novaSenha } }),
-    onSuccess: ({ access_token }) => {
-      // A troca encerra todas as sessões; esta continua com o token novo
-      tokenStorage.set(access_token)
+    onSuccess: async ({ access_token }) => {
+      // A troca encerra todas as sessões; esta continua com o token novo (e sem a trava da senha de exemplo)
+      await trocarToken(access_token)
       toast.success('Senha alterada. Se você estava logado em outro aparelho, aquela sessão foi encerrada.')
       setSenhaAtual('')
       setNovaSenha('')

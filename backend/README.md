@@ -75,6 +75,13 @@ Todas as rotas exigem token JWT, **exceto** `POST /auth/login` e `GET /status` (
 
 As senhas são guardadas com **bcrypt** e nunca aparecem nas respostas.
 
+**Senhas de exemplo não servem em produção.** `Admin@12345` e `Aluno@12345` aparecem neste repositório, então qualquer pessoa as conhece. Em produção (`NODE_ENV=production`):
+- a API não inicia com `ADMIN_PASSWORD` igual a uma delas;
+- quem entra com uma delas recebe um token que **só permite trocar a senha** (`GET /auth/me` e `PATCH /auth/senha`). As outras rotas respondem `403` com `"motivo": "TROCAR_SENHA"`, e o site abre direto a tela de perfil;
+- a nova senha não pode ser outra senha de exemplo.
+
+Em desenvolvimento elas continuam funcionando, para os dados de demonstração. Para testar o bloqueio localmente, use `BLOQUEAR_SENHAS_DE_EXEMPLO=true`.
+
 **Trocar a senha encerra as sessões abertas.** Cada usuário tem uma versão de sessão (`versao_sessao`), que vai dentro do token e sobe a cada troca de senha, seja pelo próprio usuário (`PATCH /auth/senha`) ou pelo admin ao editar um aluno. Um token com a versão antiga recebe `401` com a mensagem "A senha foi alterada". Quem trocou a própria senha recebe um token novo na resposta e continua logado.
 
 Depois de **5 senhas incorretas** seguidas, o login daquele e-mail fica bloqueado por 15 minutos para aquele IP (resposta `429`). Acertar a senha zera a contagem. A contagem fica em memória: reiniciar a API a limpa.

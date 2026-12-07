@@ -19,6 +19,16 @@ describe('Cadastros', () => {
     }
   });
 
+  it('edição parcial muda só o campo enviado', async () => {
+    const curso = await amb.curso();
+    const r = await amb.req('patch', `/cursos/${curso.id}`, amb.admin, { nome: 'Novo nome' }).expect(200);
+    expect(r.body).toMatchObject({ nome: 'Novo nome', sigla: curso.sigla });
+
+    const disciplina = await amb.disciplina(cursoId);
+    const d = await amb.req('patch', `/disciplinas/${disciplina.id}`, amb.admin, { cargaHoraria: 40 }).expect(200);
+    expect(d.body).toMatchObject({ codigo: disciplina.codigo, cargaHoraria: 40 });
+  });
+
   it('recusa campos desconhecidos', () => post('/cursos', { nome: 'X', sigla: 'X', extra: 1 }).expect(400));
 
   it('disciplina fica no curso informado, e não no primeiro da tabela', async () => {

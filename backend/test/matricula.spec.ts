@@ -22,6 +22,29 @@ describe('Regras de matrícula', () => {
     expect(depois.body.vagasDisponiveis).toBe(9);
   });
 
+  it('a lista de turmas conta os matriculados de cada uma', async () => {
+    const cheia = await novaTurma({ vagas: 2 });
+    const vazia = await novaTurma({ vagas: 5 });
+    for (let i = 0; i < 2; i++) await amb.matricular((await amb.aluno(cursoId)).token, cheia.id).expect(201);
+
+    const { body } = await amb.req('get', `/turmas?cursoId=${cursoId}`, amb.admin).expect(200);
+    const porId = new Map(body.map((t: { id: number }) => [t.id, t]));
+    expect(porId.get(cheia.id)).toMatchObject({ matriculados: 2, vagasDisponiveis: 0 });
+    expect(porId.get(vazia.id)).toMatchObject({ matriculados: 0, vagasDisponiveis: 5 });
+  });
+
+  it('admin filtra matrículas por um campo só (turma ou período)', async () => {
+    const turma = await novaTurma();
+    await amb.matricular((await amb.aluno(cursoId)).token, turma.id).expect(201);
+
+    const porTurma = await amb.req('get', `/matriculas?turmaId=${turma.id}`, amb.admin).expect(200);
+    expect(porTurma.body).toHaveLength(1);
+    const porPeriodo = await amb.req('get', `/matriculas?periodoLetivo=${turma.periodoLetivo}`, amb.admin).expect(200);
+    expect(porPeriodo.body.length).toBeGreaterThanOrEqual(1);
+    const porSituacao = await amb.req('get', '/matriculas?situacao=MATRICULADO', amb.admin).expect(200);
+    expect(porSituacao.body.length).toBeGreaterThanOrEqual(1);
+  });
+
   it('turma inexistente responde 404', async () => {
     const { token } = await amb.aluno(cursoId);
     await amb.matricular(token, 999_999).expect(404);

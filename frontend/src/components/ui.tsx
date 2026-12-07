@@ -6,9 +6,9 @@ import { cx } from '../lib/cx'
 type Variante = 'primary' | 'secondary' | 'danger' | 'ghost'
 
 const VARIANTES: Record<Variante, string> = {
-  primary: 'bg-brand-700 text-white hover:bg-brand-800 focus-visible:outline-brand-700',
-  secondary: 'bg-white text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50',
-  danger: 'bg-red-600 text-white hover:bg-red-700 focus-visible:outline-red-600',
+  primary: 'bg-brand-700 text-white hover:bg-brand-800 focus-visible:outline-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400',
+  secondary: 'bg-superficie text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50',
+  danger: 'bg-red-600 text-white hover:bg-red-700 focus-visible:outline-red-600 dark:hover:bg-red-500',
   ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
 }
 
@@ -67,7 +67,7 @@ export function Badge({ tom = 'neutro', children }: { tom?: Tom; children: React
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cx('rounded-xl bg-white shadow-sm ring-1 ring-slate-200', className)}>{children}</div>
+  return <div className={cx('rounded-xl bg-superficie shadow-sm ring-1 ring-slate-200', className)}>{children}</div>
 }
 
 export function Carregando({ texto = 'Carregando...' }: { texto?: string }) {

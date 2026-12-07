@@ -1,6 +1,7 @@
 import { CalendarCheck, ListChecks, LogIn, ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
+import { BotaoTema } from '../components/BotaoTema'
 import { Logo } from '../components/Logo'
 import { Button } from '../components/ui'
 import { homeDoPerfil, useAuth } from '../lib/auth-context'
@@ -61,7 +62,10 @@ export function LoginPage() {
       </aside>
 
       {/* Formulário */}
-      <main className="flex items-center justify-center px-6 py-12">
+      <main className="relative flex items-center justify-center px-6 py-12">
+        <div className="absolute right-4 top-4">
+          <BotaoTema />
+        </div>
         <div className="w-full max-w-sm">
           <div className="mb-8 lg:hidden">
             <Logo />

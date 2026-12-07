@@ -53,6 +53,7 @@ src/
 │   ├── elegibilidade.ts  # status de cada turma para o aluno (espelha as regras da API)
 │   ├── comprovante.ts    # disciplinas e carga horária do comprovante de matrícula
 │   ├── csv.ts            # exportação em CSV (formato que o Excel em português abre direto)
+│   ├── tema.ts           # modo claro/escuro (segue o sistema até a pessoa escolher)
 │   ├── format.ts         # dias, horários, períodos
 │   └── types.ts          # tipos das respostas da API
 ├── hooks/
@@ -67,3 +68,4 @@ src/
 - **Regras no front só orientam:** `elegibilidade.ts` mostra ao aluno por que uma turma está bloqueada, mas quem decide é a API. Se algo mudou nesse meio-tempo (por exemplo, a última vaga foi ocupada), a mensagem da API aparece e a lista é recarregada.
 - **Comprovante em PDF pelo navegador:** a tela do comprovante usa `window.print()` e estilos `print:` do Tailwind, que escondem o menu e os botões. Na janela de impressão, o destino "Salvar como PDF" gera o arquivo. Assim não é preciso biblioteca de PDF nem rota nova na API, e o nome sugerido do arquivo vem do título da página.
 - **CSV gerado no navegador:** as listas já estão carregadas no painel, então o CSV é montado ali mesmo, sem rota nova na API. Usa `;` como separador e BOM UTF-8, para o Excel em português abrir com as colunas e os acentos certos. Texto que começa com `=`, `+`, `-` ou `@` ganha um apóstrofo na frente, para não virar fórmula (CSV injection).
+- **Modo escuro por variáveis de cor:** em vez de repetir `dark:` em cada tela, o `index.css` redefine no tema escuro os tons neutros (`slate`) e os tons claros de destaque. Assim as telas mudam sozinhas, e uma tela nova já nasce com os dois temas. O tema escuro vale só na tela (`@media screen`), e a impressão sai sempre clara. Um script no `index.html` aplica o tema antes de a página aparecer, para não piscar em branco.

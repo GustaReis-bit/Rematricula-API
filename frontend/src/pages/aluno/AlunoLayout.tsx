@@ -1,5 +1,6 @@
 import { History, LogOut, NotebookPen, UserRound } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
+import { BotaoTema } from '../../components/BotaoTema'
 import { Logo } from '../../components/Logo'
 import { Button } from '../../components/ui'
 import { useAlunoLogado } from '../../hooks/useAluno'
@@ -18,7 +19,7 @@ export function AlunoLayout() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur print:hidden">
+      <header className="sticky top-0 z-10 border-b border-slate-200 bg-superficie/90 backdrop-blur print:hidden">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
           <Logo />
           <nav className="flex gap-1">
@@ -48,6 +49,7 @@ export function AlunoLayout() {
                 </p>
               )}
             </div>
+            <BotaoTema />
             <Button variante="ghost" tamanho="sm" icone={LogOut} onClick={logout} title="Sair">
               <span className="hidden sm:inline">Sair</span>
             </Button>

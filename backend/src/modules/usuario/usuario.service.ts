@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, Logger, NotFoundException, OnApplicationBootstrap } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
@@ -90,6 +90,27 @@ export class UsuarioService implements OnApplicationBootstrap {
     }
 
     return repo.save(usuario);
+  }
+
+  /**
+   * Remove um admin. A própria conta não pode ser removida (evita se trancar fora do painel).
+   * As linhas dos admins ficam travadas na transação: se dois admins removerem um ao outro
+   * ao mesmo tempo, o segundo pedido vê que só resta um e é recusado.
+   */
+  async removerAdmin(id: number, solicitanteId: number) {
+    if (id === solicitanteId) throw new BadRequestException('Você não pode excluir a sua própria conta');
+
+    await this.repo.manager.transaction(async (manager) => {
+      const admins = await manager
+        .getRepository(Usuario)
+        .createQueryBuilder('u')
+        .where('u.role = :role', { role: Role.ADMIN })
+        .setLock('pessimistic_write')
+        .getMany();
+      if (!admins.some((a) => a.id === id)) throw new NotFoundException('Administrador não encontrado');
+      if (admins.length <= 1) throw new ConflictException('Não é possível excluir o último administrador');
+      await manager.delete(Usuario, { id });
+    });
   }
 
   /** Confere a senha de um usuário pelo id (usado na troca da própria senha). */

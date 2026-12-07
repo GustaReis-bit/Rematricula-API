@@ -38,7 +38,7 @@ A API precisa estar rodando. Para ter dados de teste, rode `npm run seed:demo` n
 | `/admin/turmas/:id` | admin | Alunos da turma e lançamento de Aprovado/Reprovado |
 | `/admin/alunos` | admin | Cadastro e busca de alunos |
 | `/admin/alunos/:id` | admin | Dados e histórico do aluno |
-| `/admin/administradores` | admin | Cadastro de administradores |
+| `/admin/administradores` | admin | Cadastro e exclusão de administradores (menos a própria conta) |
 
 ## Organização
 

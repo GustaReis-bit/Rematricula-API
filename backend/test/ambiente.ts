@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Client } from 'pg';
 import request from 'supertest';
@@ -56,6 +56,11 @@ export class Ambiente {
 
   encerrar() {
     return this.app.close();
+  }
+
+  /** Acesso direto a um serviço da API, para testar o que o HTTP não consegue provocar (ex.: concorrência). */
+  servico<T>(tipo: Type<T>): T {
+    return this.app.get(tipo);
   }
 
   req(metodo: 'get' | 'post' | 'patch' | 'delete', caminho: string, token?: string, corpo?: object) {

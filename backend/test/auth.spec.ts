@@ -88,6 +88,7 @@ describe('Autenticação e permissões', () => {
       ['post', '/turmas'],
       ['post', '/admins'],
       ['get', '/admins'],
+      ['delete', '/admins/1'],
       ['get', '/alunos'],
       ['get', '/matriculas'],
       ['patch', '/matriculas/1/situacao'],

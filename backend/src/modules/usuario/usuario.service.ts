@@ -84,7 +84,10 @@ export class UsuarioService implements OnApplicationBootstrap {
       usuario.email = email;
     }
     if (data.nome) usuario.nome = data.nome.trim();
-    if (data.senha) usuario.senha = await bcrypt.hash(data.senha, BCRYPT_ROUNDS);
+    if (data.senha) {
+      usuario.senha = await bcrypt.hash(data.senha, BCRYPT_ROUNDS);
+      usuario.versaoSessao += 1; // encerra as sessões abertas com a senha antiga
+    }
 
     return repo.save(usuario);
   }

@@ -120,10 +120,40 @@ describe('Autenticação e permissões', () => {
       await trocar('errada', 'NovaSenha@123').expect(400);
       await trocar(SENHA, 'curta').expect(400);
       await trocar(SENHA, SENHA).expect(400);
-      await trocar(SENHA, 'NovaSenha@123').expect(204);
+      const troca = await trocar(SENHA, 'NovaSenha@123').expect(200);
+      expect(troca.body.access_token).toEqual(expect.any(String));
 
       await amb.req('post', '/auth/login', undefined, { email, senha: SENHA }).expect(401);
       await amb.login(email, 'NovaSenha@123');
+    });
+
+    it('trocar a senha encerra as sessões antigas e mantém a atual com o token novo', async () => {
+      const { email, token } = await amb.aluno(cursoId);
+      const outroAparelho = await amb.login(email);
+
+      const troca = await amb.req('patch', '/auth/senha', token, { senhaAtual: SENHA, novaSenha: 'NovaSenha@123' }).expect(200);
+
+      for (const antigo of [token, outroAparelho]) {
+        const r = await amb.req('get', '/auth/me', antigo).expect(401);
+        expect(r.body.message).toMatch(/senha foi alterada/);
+      }
+      const me = await amb.req('get', '/auth/me', troca.body.access_token).expect(200);
+      expect(me.body.email).toBe(email);
+      await amb.req('get', '/alunos/me', troca.body.access_token).expect(200); // o token novo mantém o alunoId
+    });
+
+    it('admin trocar a senha do aluno encerra as sessões do aluno', async () => {
+      const { id, token } = await amb.aluno(cursoId);
+
+      await amb.req('patch', `/alunos/${id}`, amb.admin, { senha: 'NovaSenha@123' }).expect(200);
+      await amb.req('get', '/alunos/me', token).expect(401);
+    });
+
+    it('editar o aluno sem mudar a senha não encerra a sessão dele', async () => {
+      const { id, token } = await amb.aluno(cursoId);
+
+      await amb.req('patch', `/alunos/${id}`, amb.admin, { nome: 'Outro Nome' }).expect(200);
+      await amb.req('get', '/alunos/me', token).expect(200);
     });
   });
 });

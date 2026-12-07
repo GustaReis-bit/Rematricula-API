@@ -5,9 +5,10 @@ import { toast } from 'sonner'
 import { Cabecalho } from '../components/Cabecalho'
 import { Campo } from '../components/form'
 import { Button, Card } from '../components/ui'
-import { api } from '../lib/api'
+import { api, tokenStorage } from '../lib/api'
 import { useAuth } from '../lib/auth-context'
 import { classeInput } from '../lib/estilos'
+import type { LoginResponse } from '../lib/types'
 
 /** Dados do usuário logado e troca da própria senha (aluno e admin). */
 export function PerfilPage() {
@@ -50,9 +51,11 @@ function FormSenha({ email }: { email: string }) {
   const [erroLocal, setErroLocal] = useState<string | null>(null)
 
   const alterar = useMutation({
-    mutationFn: () => api<void>('/auth/senha', { method: 'PATCH', body: { senhaAtual, novaSenha } }),
-    onSuccess: () => {
-      toast.success('Senha alterada. Use a nova no próximo login.')
+    mutationFn: () => api<LoginResponse>('/auth/senha', { method: 'PATCH', body: { senhaAtual, novaSenha } }),
+    onSuccess: ({ access_token }) => {
+      // A troca encerra todas as sessões; esta continua com o token novo
+      tokenStorage.set(access_token)
+      toast.success('Senha alterada. Se você estava logado em outro aparelho, aquela sessão foi encerrada.')
       setSenhaAtual('')
       setNovaSenha('')
       setConfirmacao('')

@@ -46,6 +46,8 @@ describe('Migrations', () => {
   it('desfazer a estrutura inicial é recusado e não apaga nada', async () => {
     await migrar();
     await banco.query(`INSERT INTO cursos (nome, sigla) VALUES ('Engenharia', 'ES')`);
+    // As migrations seguintes podem ser desfeitas; a estrutura inicial, não
+    for (let i = 1; i < banco.migrations.length; i++) await banco.undoLastMigration();
     await expect(banco.undoLastMigration()).rejects.toThrow('não pode ser desfeita');
     expect(await banco.query('SELECT sigla FROM cursos')).toEqual([{ sigla: 'ES' }]);
   });

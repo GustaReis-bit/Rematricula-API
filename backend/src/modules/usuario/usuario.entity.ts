@@ -26,6 +26,14 @@ export class Usuario {
   @Column({ select: false })
   senha: string;
 
+  /**
+   * Sobe a cada troca de senha e vai dentro do token: um token emitido antes da troca
+   * deixa de valer (ex.: a sessão aberta num computador emprestado).
+   */
+  @Exclude()
+  @Column({ name: 'versao_sessao', type: 'int', default: 0 })
+  versaoSessao: number;
+
   @ApiProperty({ enum: Role, enumName: 'Role' })
   @Column({ type: 'enum', enum: Role, enumName: 'usuario_role' })
   role: Role;

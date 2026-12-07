@@ -6,6 +6,8 @@ export interface JwtPayload {
   email: string;
   role: Role;
   alunoId?: number;
+  /** Versão da sessão do usuário quando o token foi emitido (ver Usuario.versaoSessao). */
+  ver?: number;
 }
 
 /** Usuário autenticado disponível em `req.user` (via @CurrentUser()). */

@@ -6,6 +6,7 @@ import { Repository } from 'typeorm';
 import { Role } from '../../common/enums/role.enum';
 import { AuthUser, JwtPayload } from '../../common/interfaces/auth-user.interface';
 import { Aluno } from '../aluno/aluno.entity';
+import { Usuario } from '../usuario/usuario.entity';
 import { UsuarioService } from '../usuario/usuario.service';
 import { AlterarSenhaDto } from './dto/alterar-senha.dto';
 import { LoginDto, LoginResponseDto } from './dto/login.dto';
@@ -31,8 +32,11 @@ export class AuthService {
     });
     // Mesma mensagem para e-mail inexistente e senha errada (não revela quais e-mails existem)
     if (!usuario) throw new UnauthorizedException('E-mail ou senha inválidos');
+    return this.emitirToken(usuario);
+  }
 
-    const payload: JwtPayload = { sub: usuario.id, email: usuario.email, role: usuario.role };
+  private async emitirToken(usuario: Usuario): Promise<LoginResponseDto> {
+    const payload: JwtPayload = { sub: usuario.id, email: usuario.email, role: usuario.role, ver: usuario.versaoSessao };
     if (usuario.role === Role.ALUNO) {
       const aluno = await this.alunoRepo.findOne({ where: { usuario: { id: usuario.id } } });
       if (!aluno) throw new UnauthorizedException('Cadastro de aluno não encontrado');
@@ -46,8 +50,11 @@ export class AuthService {
     };
   }
 
-  /** Senha atual errada responde 400 (e não 401) porque o token continua válido. */
-  async alterarSenha(usuarioId: number, dto: AlterarSenhaDto) {
+  /**
+   * Troca a senha e devolve um token novo: os tokens antigos, inclusive o desta sessão,
+   * deixam de valer. Senha atual errada responde 400 (e não 401) porque o token continua válido.
+   */
+  async alterarSenha(usuarioId: number, dto: AlterarSenhaDto): Promise<LoginResponseDto> {
     const senhaCorreta = await this.tentativas.executar(`senha:${usuarioId}`, async () =>
       (await this.usuarioService.senhaConfere(usuarioId, dto.senhaAtual)) ? true : null,
     );
@@ -55,13 +62,18 @@ export class AuthService {
     if (dto.senhaAtual === dto.novaSenha) {
       throw new BadRequestException('A nova senha deve ser diferente da atual');
     }
-    await this.usuarioService.update(usuarioId, { senha: dto.novaSenha });
+    const usuario = await this.usuarioService.update(usuarioId, { senha: dto.novaSenha });
+    return this.emitirToken(usuario);
   }
 
-  /** Chamado pela JwtStrategy a cada requisição: garante que o usuário ainda existe. */
+  /** Chamado pela JwtStrategy a cada requisição: o usuário ainda existe e a senha não mudou depois do token. */
   async validatePayload(payload: JwtPayload): Promise<AuthUser> {
     const usuario = await this.usuarioService.findById(payload.sub);
     if (!usuario) throw new UnauthorizedException('Usuário não existe mais');
+    // Tokens emitidos antes desta mudança não têm `ver`: valem como versão 0
+    if ((payload.ver ?? 0) !== usuario.versaoSessao) {
+      throw new UnauthorizedException('A senha foi alterada. Faça login novamente.');
+    }
     return {
       id: usuario.id,
       nome: usuario.nome,

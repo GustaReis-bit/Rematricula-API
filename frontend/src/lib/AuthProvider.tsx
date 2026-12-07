@@ -18,9 +18,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Sessão expirada em qualquer requisição → volta para o login
   useEffect(() => {
-    setUnauthorizedHandler(() => {
+    setUnauthorizedHandler((mensagem) => {
       logout()
-      toast.error('Sua sessão expirou. Faça login novamente.')
+      // A API avisa quando a sessão caiu por troca de senha; nos outros casos, o token expirou
+      toast.error(/senha foi alterada/.test(mensagem) ? mensagem : 'Sua sessão expirou. Faça login novamente.')
     })
   }, [logout])
 

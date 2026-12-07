@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api } from '../lib/api'
+import type { Pagina } from '../lib/paginacao'
 import type {
   Aluno,
   Curso,
@@ -40,8 +41,13 @@ export const useTurmas = (filtros: { periodoLetivo?: string; cursoId?: number; d
 
 export const useTurma = (id: number) => useQuery({ queryKey: ['turmas', 'detalhe', id], queryFn: () => api<Turma>(`/turmas/${id}`) })
 
-export const useAlunos = (filtros: { cursoId?: number } = {}) =>
-  useQuery({ queryKey: ['alunos', filtros], queryFn: () => api<Aluno[]>(comFiltros('/alunos', filtros)) })
+/** Lista paginada; enquanto a próxima página carrega, a anterior continua na tela. */
+export const useAlunos = (filtros: { cursoId?: number; busca?: string; pagina?: number; porPagina?: number } = {}) =>
+  useQuery({
+    queryKey: ['alunos', filtros],
+    queryFn: () => api<Pagina<Aluno>>(comFiltros('/alunos', filtros)),
+    placeholderData: keepPreviousData,
+  })
 
 export const useAluno = (id: number) => useQuery({ queryKey: ['alunos', 'detalhe', id], queryFn: () => api<Aluno>(`/alunos/${id}`) })
 

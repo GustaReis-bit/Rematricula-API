@@ -36,7 +36,7 @@ A API precisa estar rodando. Para ter dados de teste, rode `npm run seed:demo` n
 | `/admin/disciplinas` | admin | Disciplinas por curso e seus pré-requisitos |
 | `/admin/turmas` | admin | Turmas com ocupação, filtradas por período e curso |
 | `/admin/turmas/:id` | admin | Alunos da turma, lançamento de Aprovado/Reprovado e exportação da lista em CSV |
-| `/admin/alunos` | admin | Cadastro e busca de alunos |
+| `/admin/alunos` | admin | Cadastro de alunos, com busca e paginação feitas pela API. Filtros e página ficam na URL |
 | `/admin/alunos/:id` | admin | Dados e histórico do aluno |
 | `/admin/administradores` | admin | Cadastro e exclusão de administradores (menos a própria conta) |
 

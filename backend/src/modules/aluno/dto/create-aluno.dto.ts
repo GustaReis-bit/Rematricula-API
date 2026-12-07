@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
+import { PaginaDto, PaginacaoDto } from '../../../common/dto/paginacao.dto';
+import { Aluno } from '../aluno.entity';
 import { IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, MinLength } from 'class-validator';
 
 export class CreateAlunoDto {
@@ -34,10 +36,22 @@ export class CreateAlunoDto {
 
 export class UpdateAlunoDto extends PartialType(CreateAlunoDto) {}
 
-export class FiltroAlunoDto {
+export class FiltroAlunoDto extends PaginacaoDto {
+  @ApiPropertyOptional({ example: 'maria', description: 'Parte do nome, e-mail ou RA. Ignora maiúsculas e acentos.' })
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @MaxLength(100)
+  busca?: string;
+
   @ApiPropertyOptional({ example: 1 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   cursoId?: number;
+}
+
+export class PaginaDeAlunosDto extends PaginaDto<Aluno> {
+  @ApiProperty({ type: [Aluno] })
+  declare itens: Aluno[];
 }

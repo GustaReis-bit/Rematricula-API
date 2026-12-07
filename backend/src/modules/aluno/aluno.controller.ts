@@ -27,7 +27,7 @@ import { Role } from '../../common/enums/role.enum';
 import { AuthUser } from '../../common/interfaces/auth-user.interface';
 import { Aluno } from './aluno.entity';
 import { AlunoService } from './aluno.service';
-import { CreateAlunoDto, FiltroAlunoDto, UpdateAlunoDto } from './dto/create-aluno.dto';
+import { CreateAlunoDto, FiltroAlunoDto, PaginaDeAlunosDto, UpdateAlunoDto } from './dto/create-aluno.dto';
 
 @ApiTags('Alunos')
 @ApiAuth()
@@ -55,8 +55,8 @@ export class AlunoController {
 
   @Get()
   @Roles(Role.ADMIN)
-  @ApiOperation({ summary: 'Lista os alunos (admin)' })
-  @ApiOkResponse({ type: [Aluno] })
+  @ApiOperation({ summary: 'Lista os alunos, paginada, com busca por nome, e-mail ou RA (admin)' })
+  @ApiOkResponse({ type: PaginaDeAlunosDto })
   findAll(@Query() filtro: FiltroAlunoDto) {
     return this.service.findAll(filtro);
   }

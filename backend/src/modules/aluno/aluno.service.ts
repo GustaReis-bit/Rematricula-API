@@ -1,12 +1,16 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
+import { escaparLike, PaginaDto } from '../../common/dto/paginacao.dto';
 import { Role } from '../../common/enums/role.enum';
 import { Curso } from '../curso/curso.entity';
 import { Usuario } from '../usuario/usuario.entity';
 import { UsuarioService } from '../usuario/usuario.service';
 import { Aluno } from './aluno.entity';
 import { CreateAlunoDto, FiltroAlunoDto, UpdateAlunoDto } from './dto/create-aluno.dto';
+
+const COM_ACENTO = 'áàâãäéèêëíìîïóòôõöúùûüç';
+const SEM_ACENTO = 'aaaaaeeeeiiiiooooouuuuc';
 
 @Injectable()
 export class AlunoService {
@@ -31,12 +35,30 @@ export class AlunoService {
     return this.findOne(id);
   }
 
-  findAll(filtro: FiltroAlunoDto) {
-    return this.repo.find({
-      where: filtro.cursoId ? { curso: { id: filtro.cursoId } } : {},
-      relations: { curso: true },
-      order: { usuario: { nome: 'ASC' } },
-    });
+  /** Lista paginada, em ordem de nome. A busca procura no nome, no e-mail e no RA. */
+  async findAll(filtro: FiltroAlunoDto) {
+    // Sem maiúsculas e sem acentos: "joao" encontra "João", e "Álvaro" vem antes de "Ana"
+    const semAcento = (expr: string) => `translate(lower(${expr}), '${COM_ACENTO}', '${SEM_ACENTO}')`;
+    const qb = this.repo
+      .createQueryBuilder('a')
+      .innerJoinAndSelect('a.usuario', 'u')
+      .innerJoinAndSelect('a.curso', 'c')
+      .orderBy(semAcento('u.nome'), 'ASC')
+      .addOrderBy('a.id', 'ASC') // desempate: a mesma pessoa não aparece em duas páginas
+      // offset/limit direto no SQL: os joins são um-para-um, então cada linha é um aluno
+      .offset((filtro.pagina - 1) * filtro.porPagina)
+      .limit(filtro.porPagina);
+
+    if (filtro.cursoId) qb.andWhere('c.id = :cursoId', { cursoId: filtro.cursoId });
+    if (filtro.busca) {
+      qb.andWhere(
+        `(${semAcento('u.nome')} LIKE ${semAcento(':termo')} OR lower(u.email) LIKE lower(:termo) OR lower(a.ra) LIKE lower(:termo))`,
+        { termo: `%${escaparLike(filtro.busca)}%` },
+      );
+    }
+
+    const [itens, total] = await qb.getManyAndCount();
+    return new PaginaDto(itens, total, filtro);
   }
 
   async findOne(id: number) {

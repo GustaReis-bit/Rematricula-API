@@ -119,8 +119,12 @@ export class MatriculaService {
     const where: FindOptionsWhere<Matricula> = {};
     if (filtro.alunoId) where.aluno = { id: filtro.alunoId };
     if (filtro.situacao) where.situacao = filtro.situacao;
+    // Só os filtros informados: o TypeORM 1.x recusa `undefined` no where
     if (filtro.turmaId || filtro.periodoLetivo) {
-      where.turma = { id: filtro.turmaId, periodoLetivo: filtro.periodoLetivo };
+      where.turma = {
+        ...(filtro.turmaId ? { id: filtro.turmaId } : {}),
+        ...(filtro.periodoLetivo ? { periodoLetivo: filtro.periodoLetivo } : {}),
+      };
     }
     return this.repo.find({
       where,

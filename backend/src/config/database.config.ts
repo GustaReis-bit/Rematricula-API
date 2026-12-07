@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { PostgresConnectionOptions } from 'typeorm/driver/postgres/PostgresConnectionOptions';
+import type { PostgresDataSourceOptions } from 'typeorm/driver/postgres/PostgresDataSourceOptions';
 
 /** Conexão com o banco. Usada pela API e pelos comandos de migration, para os dois se conectarem igual. */
 export function opcoesDoBanco(env: { DATABASE_URL: string; DB_SSL?: string; DB_LOGGING?: string }) {
@@ -13,7 +13,7 @@ export function opcoesDoBanco(env: { DATABASE_URL: string; DB_SSL?: string; DB_L
     logging: env.DB_LOGGING === 'true',
     // Sem isso, uma rede instável faz a requisição ficar pendurada para sempre esperando o banco
     extra: { connectionTimeoutMillis: 10_000 },
-  } satisfies PostgresConnectionOptions;
+  } satisfies PostgresDataSourceOptions;
 }
 
 /** Onde estão as entidades e as migrations: .ts em src/ ou .js em dist/. */

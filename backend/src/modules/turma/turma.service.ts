@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Disciplina } from '../disciplina/disciplina.entity';
+import { Matricula } from '../matricula/matricula.entity';
 import { CreateTurmaDto, FiltroTurmaDto, UpdateTurmaDto } from './dto/create-turma.dto';
 import { Turma } from './turma.entity';
 
@@ -25,14 +26,14 @@ export class TurmaService {
     if (filtro.periodoLetivo) qb.andWhere('t.periodoLetivo = :p', { p: filtro.periodoLetivo });
     if (filtro.disciplinaId) qb.andWhere('d.id = :d', { d: filtro.disciplinaId });
     if (filtro.cursoId) qb.andWhere('d.curso_id = :c', { c: filtro.cursoId });
-    const turmas = await qb.getMany();
-    return turmas.map((t) => this.calcularVagas(t));
+    return this.calcularVagas(await qb.getMany());
   }
 
   async findOne(id: number) {
     const turma = await this.baseQuery().where('t.id = :id', { id }).getOne();
     if (!turma) throw new NotFoundException(`Turma ${id} não encontrada`);
-    return this.calcularVagas(turma);
+    const [comVagas] = await this.calcularVagas([turma]);
+    return comVagas;
   }
 
   async update(id: number, dto: UpdateTurmaDto) {
@@ -67,15 +68,26 @@ export class TurmaService {
   }
 
   private baseQuery() {
-    return this.repo
-      .createQueryBuilder('t')
-      .innerJoinAndSelect('t.disciplina', 'd')
-      .loadRelationCountAndMap('t.matriculados', 't.matriculas');
+    return this.repo.createQueryBuilder('t').innerJoinAndSelect('t.disciplina', 'd');
   }
 
-  private calcularVagas(turma: Turma) {
-    turma.vagasDisponiveis = Math.max(turma.vagas - (turma.matriculados ?? 0), 0);
-    return turma;
+  /** Conta os matriculados de todas as turmas numa consulta só e calcula as vagas livres. */
+  private async calcularVagas(turmas: Turma[]) {
+    if (turmas.length === 0) return turmas;
+    const contagens = await this.repo.manager
+      .createQueryBuilder(Matricula, 'm')
+      .select('m.turma_id', 'turmaId')
+      .addSelect('COUNT(*)::int', 'total')
+      .where('m.turma_id IN (:...ids)', { ids: turmas.map((t) => t.id) })
+      .groupBy('m.turma_id')
+      .getRawMany<{ turmaId: number; total: number }>();
+    const porTurma = new Map(contagens.map((c) => [c.turmaId, c.total]));
+
+    for (const turma of turmas) {
+      turma.matriculados = porTurma.get(turma.id) ?? 0;
+      turma.vagasDisponiveis = Math.max(turma.vagas - turma.matriculados, 0);
+    }
+    return turmas;
   }
 
   private validarHorario(inicio: string, fim: string) {

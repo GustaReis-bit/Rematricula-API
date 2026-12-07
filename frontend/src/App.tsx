@@ -13,6 +13,7 @@ import { PeriodosPage } from './pages/admin/PeriodosPage'
 import { TurmaDetalhePage } from './pages/admin/TurmaDetalhePage'
 import { TurmasPage } from './pages/admin/TurmasPage'
 import { AlunoLayout } from './pages/aluno/AlunoLayout'
+import { ComprovantePage } from './pages/aluno/ComprovantePage'
 import { HistoricoPage } from './pages/aluno/HistoricoPage'
 import { RematriculaPage } from './pages/aluno/RematriculaPage'
 import { LoginPage } from './pages/LoginPage'
@@ -35,6 +36,7 @@ export default function App() {
           <Route index element={<Navigate to="rematricula" replace />} />
           <Route path="rematricula" element={<RematriculaPage />} />
           <Route path="historico" element={<HistoricoPage />} />
+          <Route path="comprovante" element={<ComprovantePage />} />
           <Route path="perfil" element={<PerfilPage />} />
         </Route>
       </Route>

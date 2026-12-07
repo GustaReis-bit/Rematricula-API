@@ -28,6 +28,7 @@ A API precisa estar rodando. Para ter dados de teste, rode `npm run seed:demo` n
 | `/login` | público | Login com e-mail e senha |
 | `/aluno/rematricula` | aluno | Turmas do curso por período, com status, vagas e grade semanal |
 | `/aluno/historico` | aluno | Matrículas por período, situação e resumo acadêmico |
+| `/aluno/comprovante?periodo=2026.1` | aluno | Comprovante de matrícula do período, para imprimir ou salvar em PDF |
 | `/aluno/perfil` e `/admin/perfil` | aluno · admin | Dados de acesso e troca da própria senha |
 | `/admin` | admin | Painel: situação da rematrícula, totais e turmas mais procuradas |
 | `/admin/periodos` | admin | Períodos letivos, janela de rematrícula e período atual |
@@ -50,6 +51,7 @@ src/
 │   ├── acordar.ts        # espera a API publicada "acordar" (plano gratuito do Render)
 │   ├── AuthProvider.tsx  # login/logout e usuário logado
 │   ├── elegibilidade.ts  # status de cada turma para o aluno (espelha as regras da API)
+│   ├── comprovante.ts    # disciplinas e carga horária do comprovante de matrícula
 │   ├── format.ts         # dias, horários, períodos
 │   └── types.ts          # tipos das respostas da API
 ├── hooks/
@@ -62,3 +64,4 @@ src/
 ### Decisões
 - **Token JWT no `localStorage`:** simples para o projeto. Se a API responder 401, o front faz logout e volta ao login.
 - **Regras no front só orientam:** `elegibilidade.ts` mostra ao aluno por que uma turma está bloqueada, mas quem decide é a API. Se algo mudou nesse meio-tempo (por exemplo, a última vaga foi ocupada), a mensagem da API aparece e a lista é recarregada.
+- **Comprovante em PDF pelo navegador:** a tela do comprovante usa `window.print()` e estilos `print:` do Tailwind, que escondem o menu e os botões. Na janela de impressão, o destino "Salvar como PDF" gera o arquivo. Assim não é preciso biblioteca de PDF nem rota nova na API, e o nome sugerido do arquivo vem do título da página.

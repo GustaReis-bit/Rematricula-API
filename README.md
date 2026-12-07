@@ -4,6 +4,12 @@
 
 Sistema de **rematrícula acadêmica**: o aluno vê as turmas abertas do seu curso e monta a grade. O sistema verifica pré-requisitos, vagas e choques de horário.
 
+**Site no ar:** https://rematricula-api-p2q9.vercel.app · **API:** https://rematricula-api.onrender.com/docs (Swagger)
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/capturas/rematricula-escuro.webp"><img src="docs/capturas/rematricula-claro.webp" alt="Tela de rematrícula do aluno, com as turmas do período e a grade semanal"></picture>
+
+<sub>As imagens seguem o tema do seu GitHub: claro ou escuro, como o site. Mais telas em [Capturas de tela](#capturas-de-tela).</sub>
+
 | Pasta | O que é | Stack |
 |---|---|---|
 | [`backend/`](backend/README.md) | API REST com Swagger | NestJS · TypeORM · PostgreSQL (Supabase) · JWT |
@@ -67,19 +73,55 @@ No plano gratuito do Render, a API dorme após 15 minutos sem uso, e o primeiro 
 
 ## Funcionalidades
 
-**Portal do aluno** (front-end)
+**Portal do aluno**
 - Login com redirecionamento por perfil
 - Rematrícula: turmas do curso por período, com vagas em tempo real e o status de cada turma (disponível, pré-requisito pendente, sem vagas, choque de horário, já aprovado...)
 - Matricular e cancelar com um clique; a grade semanal se monta ao lado
 - Histórico por período com resumo (aprovações, carga horária concluída)
+- Comprovante de matrícula para imprimir ou salvar em PDF
 
-**Painel do administrador** (front-end)
+**Painel do administrador**
 - Períodos letivos com janela de rematrícula
 - Cadastro de cursos, disciplinas, pré-requisitos, turmas, alunos e administradores
+- Lista de alunos paginada, com busca por nome, e-mail ou RA (sem diferenciar acentos)
 - Lançamento de resultados por turma (aprovar/reprovar, inclusive "aprovar todos")
+- Exportação das matrículas em CSV, que o Excel abre direto
 - Painel inicial com a situação da rematrícula e as turmas mais procuradas
 
+**Para todos**
+- Modo escuro: segue o sistema ou a escolha feita no botão da lua
+- Trocar a senha encerra as sessões abertas em outros aparelhos
+
 Detalhes da API, regras de negócio e endpoints: [backend/README.md](backend/README.md).
+
+---
+
+## Capturas de tela
+
+Telas com os dados de demonstração (`npm run seed:demo`).
+
+| Aluno | Administrador |
+|---|---|
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/capturas/historico-escuro.webp"><img src="docs/capturas/historico-claro.webp" alt="Histórico do aluno por período"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/capturas/painel-admin-escuro.webp"><img src="docs/capturas/painel-admin-claro.webp" alt="Painel inicial do administrador"></picture> |
+| **Histórico** por período | **Painel** do administrador |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/capturas/comprovante-escuro.webp"><img src="docs/capturas/comprovante-claro.webp" alt="Comprovante de matrícula"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/capturas/alunos-admin-escuro.webp"><img src="docs/capturas/alunos-admin-claro.webp" alt="Lista de alunos com busca e paginação"></picture> |
+| **Comprovante** de matrícula | **Alunos**, com busca e paginação |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/capturas/login-escuro.webp"><img src="docs/capturas/login-claro.webp" alt="Tela de login"></picture> | |
+| **Login** | |
+
+<details>
+<summary>Ver as mesmas telas no tema claro e no escuro</summary>
+
+| Claro | Escuro |
+|---|---|
+| ![rematricula claro](docs/capturas/rematricula-claro.webp) | ![rematricula escuro](docs/capturas/rematricula-escuro.webp) |
+| ![historico claro](docs/capturas/historico-claro.webp) | ![historico escuro](docs/capturas/historico-escuro.webp) |
+| ![comprovante claro](docs/capturas/comprovante-claro.webp) | ![comprovante escuro](docs/capturas/comprovante-escuro.webp) |
+| ![painel-admin claro](docs/capturas/painel-admin-claro.webp) | ![painel-admin escuro](docs/capturas/painel-admin-escuro.webp) |
+| ![alunos-admin claro](docs/capturas/alunos-admin-claro.webp) | ![alunos-admin escuro](docs/capturas/alunos-admin-escuro.webp) |
+| ![login claro](docs/capturas/login-claro.webp) | ![login escuro](docs/capturas/login-escuro.webp) |
+
+</details>
 
 ---
 
@@ -88,6 +130,7 @@ Detalhes da API, regras de negócio e endpoints: [backend/README.md](backend/REA
 ```
 .
 ├── backend/     # API NestJS (src/, scripts/seed-demo.mjs)
+├── docs/        # capturas de tela usadas neste README
 ├── frontend/    # React + Vite (src/pages, src/lib, src/hooks)
 └── package.json # atalhos para rodar os dois projetos a partir da raiz
 ```

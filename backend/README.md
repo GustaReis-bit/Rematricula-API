@@ -32,6 +32,8 @@ cp .env.example .env
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | | Admin criado automaticamente na 1ª inicialização, se ainda não existir nenhum. |
 | `CORS_ORIGIN` | em produção | Endereço do site que pode chamar a API; vários, separados por vírgula (padrão `*`, qualquer um). |
 | `CLIENT_IP_HEADER` | | Cabeçalho com o IP do visitante, quando o provedor o informa (no Render: `cf-connecting-ip`). Tem prioridade sobre o `TRUST_PROXY`. |
+| `RESEND_API_KEY` | | Chave do [Resend](https://resend.com) para avisar o aluno por e-mail quando sai um resultado. Vazia = não envia. |
+| `EMAIL_REMETENTE` | | Remetente dos e-mails (padrão `Rematrícula <onboarding@resend.dev>`, o de teste do Resend). |
 | `TRUST_PROXY` | | Quantos proxies ficam na frente da API (padrão `0`). Define de onde vem o IP usado no limite de login. |
 | `PORT` | | Porta da API (padrão `3000`). |
 
@@ -72,6 +74,8 @@ Todas as rotas exigem token JWT, **exceto** `POST /auth/login` e `GET /status` (
 | `aluno` | Pelo admin (`POST /alunos`) | Consulta cursos, disciplinas e turmas; matricula-se, consulta o próprio histórico e cancela matrículas em curso |
 
 As senhas são guardadas com **bcrypt** e nunca aparecem nas respostas.
+
+**E-mail de resultado.** Quando o admin lança Aprovado ou Reprovado, o aluno recebe um e-mail com o resultado e o link para o histórico. Ele não é enviado ao repetir o mesmo resultado nem ao reabrir a matrícula. O envio não atrasa a resposta, e se o e-mail falhar o resultado continua lançado. Sem `RESEND_API_KEY` nada é enviado. Com o remetente de teste do Resend (`onboarding@resend.dev`), só chegam e-mails para o endereço da sua conta do Resend. Para enviar a qualquer aluno, verifique um domínio próprio no Resend e mude o `EMAIL_REMETENTE`.
 
 **Trocar a senha encerra as sessões abertas.** Cada usuário tem uma versão de sessão (`versao_sessao`), que vai dentro do token e sobe a cada troca de senha, seja pelo próprio usuário (`PATCH /auth/senha`) ou pelo admin ao editar um aluno. Um token com a versão antiga recebe `401` com a mensagem "A senha foi alterada". Quem trocou a própria senha recebe um token novo na resposta e continua logado.
 

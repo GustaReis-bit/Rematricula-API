@@ -25,5 +25,8 @@ services:
       # Preenchidas no painel do Render, nunca aqui
       - key: DATABASE_URL
         sync: false
+      # Opcional: sem ela, a API só não envia os e-mails de resultado
+      - key: RESEND_API_KEY
+        sync: false
       - key: CORS_ORIGIN
         sync: false

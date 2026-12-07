@@ -33,7 +33,10 @@ export function AdminLayout() {
         <div className="flex h-16 items-center justify-between px-4 lg:px-5">
           <Logo />
           <div className="flex items-center gap-1">
-            <BotaoTema />
+            {/* No celular fica aqui; na tela grande, embaixo, ao lado do Sair (aqui em cima não cabe) */}
+            <div className="lg:hidden">
+              <BotaoTema />
+            </div>
             <span className="rounded-md bg-brand-800 px-2 py-0.5 text-xs font-medium text-white">Admin</span>
           </div>
         </div>
@@ -48,9 +51,12 @@ export function AdminLayout() {
         <div className="hidden border-t border-slate-200 p-4 lg:block">
           <p className="truncate text-sm font-medium text-slate-900">{user?.nome}</p>
           <p className="mb-3 truncate text-xs text-slate-500">{user?.email}</p>
-          <Button variante="secondary" tamanho="sm" icone={LogOut} onClick={logout} className="w-full">
-            Sair
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variante="secondary" tamanho="sm" icone={LogOut} onClick={logout} className="flex-1">
+              Sair
+            </Button>
+            <BotaoTema />
+          </div>
         </div>
       </aside>
 

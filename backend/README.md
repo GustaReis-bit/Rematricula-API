@@ -73,6 +73,8 @@ Todas as rotas exigem token JWT, **exceto** `POST /auth/login` e `GET /status` (
 
 As senhas são guardadas com **bcrypt** e nunca aparecem nas respostas.
 
+**Trocar a senha encerra as sessões abertas.** Cada usuário tem uma versão de sessão (`versao_sessao`), que vai dentro do token e sobe a cada troca de senha, seja pelo próprio usuário (`PATCH /auth/senha`) ou pelo admin ao editar um aluno. Um token com a versão antiga recebe `401` com a mensagem "A senha foi alterada". Quem trocou a própria senha recebe um token novo na resposta e continua logado.
+
 Depois de **5 senhas incorretas** seguidas, o login daquele e-mail fica bloqueado por 15 minutos para aquele IP (resposta `429`). Acertar a senha zera a contagem. A contagem fica em memória: reiniciar a API a limpa.
 
 ---
@@ -99,7 +101,7 @@ Só matrículas `MATRICULADO` podem ser canceladas. O aluno cancela apenas com a
 |---|---|---|---|
 | POST | `/auth/login` | público | Login, retorna `access_token` |
 | GET | `/auth/me` | todos | Dados do token |
-| PATCH | `/auth/senha` | todos | Troca a própria senha (exige a atual) |
+| PATCH | `/auth/senha` | todos | Troca a própria senha (exige a atual), encerra as outras sessões e retorna um `access_token` novo |
 | POST · GET | `/admins` | admin | Cadastra ou lista administradores |
 | GET | `/alunos/me` | aluno | Dados do aluno logado |
 | POST · GET · GET/:id · PATCH · DELETE | `/alunos` | admin | CRUD de alunos (`?cursoId=`) |

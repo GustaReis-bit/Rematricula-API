@@ -21,10 +21,10 @@ export class ApiError extends Error {
   }
 }
 
-let onUnauthorized: (() => void) | null = null
+let onUnauthorized: ((mensagem: string) => void) | null = null
 
-/** Chamado quando a API responde 401 com um token salvo (sessão expirada). */
-export function setUnauthorizedHandler(handler: () => void) {
+/** Chamado quando a API responde 401 com um token salvo (sessão expirada ou senha trocada). */
+export function setUnauthorizedHandler(handler: (mensagem: string) => void) {
   onUnauthorized = handler
 }
 
@@ -70,7 +70,7 @@ export async function api<T>(path: string, options: { method?: Method; body?: un
   if (!response.ok) {
     const raw = data?.message
     const message = Array.isArray(raw) ? raw.join('; ') : (raw ?? `Erro ${response.status}`)
-    if (response.status === 401 && token && path !== '/auth/login') onUnauthorized?.()
+    if (response.status === 401 && token && path !== '/auth/login') onUnauthorized?.(message)
     throw new ApiError(response.status, message)
   }
 

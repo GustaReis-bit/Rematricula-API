@@ -1,7 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Ip, Patch, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
-  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -45,9 +44,11 @@ export class AuthController {
 
   @Patch('senha')
   @ApiAuth()
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Troca a própria senha (admin ou aluno)' })
-  @ApiNoContentResponse({ description: 'Senha alterada' })
+  @ApiOperation({
+    summary: 'Troca a própria senha (admin ou aluno)',
+    description: 'Encerra as outras sessões do usuário e devolve um token novo para esta.',
+  })
+  @ApiOkResponse({ type: LoginResponseDto, description: 'Senha alterada; use o token novo' })
   @ApiBadRequestResponse({ description: 'Senha atual incorreta ou nova senha inválida' })
   @ApiTooManyRequestsResponse({ description: 'Bloqueado por 15 minutos após 5 senhas incorretas' })
   alterarSenha(@Body() dto: AlterarSenhaDto, @CurrentUser() user: AuthUser) {

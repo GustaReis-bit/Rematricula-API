@@ -103,6 +103,7 @@ Só matrículas `MATRICULADO` podem ser canceladas. O aluno cancela apenas com a
 | GET | `/auth/me` | todos | Dados do token |
 | PATCH | `/auth/senha` | todos | Troca a própria senha (exige a atual), encerra as outras sessões e retorna um `access_token` novo |
 | POST · GET | `/admins` | admin | Cadastra ou lista administradores |
+| DELETE | `/admins/:id` | admin | Remove um administrador. Não remove a própria conta nem o último admin, e o acesso do removido acaba na hora |
 | GET | `/alunos/me` | aluno | Dados do aluno logado |
 | POST · GET · GET/:id · PATCH · DELETE | `/alunos` | admin | CRUD de alunos (`?cursoId=`) |
 | GET | `/periodos/atual` | todos | Período da rematrícula e se ela está aberta agora |

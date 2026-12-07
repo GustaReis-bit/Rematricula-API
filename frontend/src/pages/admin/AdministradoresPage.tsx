@@ -1,10 +1,10 @@
-import { Plus, ShieldCheck } from 'lucide-react'
+import { Plus, ShieldCheck, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Cabecalho } from '../../components/Cabecalho'
 import { Campo, FormularioModal } from '../../components/form'
 import { Modal } from '../../components/Modal'
 import { Tabela, Td } from '../../components/Tabela'
-import { Badge, Button, Card, Carregando, Erro, Vazio } from '../../components/ui'
+import { Badge, BotaoConfirmar, Button, Card, Carregando, Erro, Vazio } from '../../components/ui'
 import { rest, useAcao, useAdmins } from '../../hooks/useAdmin'
 import { useAuth } from '../../lib/auth-context'
 import { classeInput } from '../../lib/estilos'
@@ -14,12 +14,13 @@ export function AdministradoresPage() {
   const { user } = useAuth()
   const admins = useAdmins()
   const [criando, setCriando] = useState(false)
+  const excluir = useAcao(rest.excluir('/admins'), { sucesso: 'Administrador excluído', invalida: ['admins'], toastErro: true })
 
   return (
     <div className="space-y-6">
       <Cabecalho
         titulo="Administradores"
-        descricao="Pessoas com acesso a este painel."
+        descricao="Pessoas com acesso a este painel. Quem é excluído perde o acesso na hora."
         acoes={
           <Button icone={Plus} onClick={() => setCriando(true)}>
             Novo administrador
@@ -36,7 +37,7 @@ export function AdministradoresPage() {
           <Vazio icone={ShieldCheck} titulo="Nenhum administrador" />
         </Card>
       ) : (
-        <Tabela colunas={['Nome', 'E-mail', 'Desde']}>
+        <Tabela colunas={['Nome', 'E-mail', 'Desde', '']}>
           {admins.data.map((a) => (
             <tr key={a.id}>
               <Td className="font-medium text-slate-900">
@@ -44,6 +45,20 @@ export function AdministradoresPage() {
               </Td>
               <Td className="text-slate-600">{a.email}</Td>
               <Td className="text-slate-600">{data(a.criadoEm)}</Td>
+              <Td>
+                {/* A API não deixa excluir a própria conta: assim ninguém se tranca fora do painel */}
+                {a.id !== user?.id && (
+                  <div className="flex justify-end">
+                    <BotaoConfirmar
+                      rotulo="Excluir"
+                      icone={Trash2}
+                      pergunta="Excluir?"
+                      carregando={excluir.isPending && excluir.variables === a.id}
+                      onConfirmar={() => excluir.mutate(a.id)}
+                    />
+                  </div>
+                )}
+              </Td>
             </tr>
           ))}
         </Tabela>

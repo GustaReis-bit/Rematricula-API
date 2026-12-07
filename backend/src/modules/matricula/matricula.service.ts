@@ -3,17 +3,22 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, FindOptionsWhere, Repository } from 'typeorm';
 import { Role } from '../../common/enums/role.enum';
 import { AuthUser } from '../../common/interfaces/auth-user.interface';
+import { origensPermitidas } from '../../config/env.validation';
 import { Aluno } from '../aluno/aluno.entity';
+import { EmailService } from '../email/email.service';
 import { PeriodoService } from '../periodo/periodo.service';
 import { PreRequisito } from '../prerequisito/prerequisito.entity';
 import { Turma } from '../turma/turma.entity';
 import { FiltroMatriculaDto } from './dto/matricula.dto';
+import { emailDeResultado } from './email-resultado';
 import { Matricula } from './matricula.entity';
 import { SituacaoMatricula } from './situacao-matricula.enum';
 
@@ -23,7 +28,11 @@ export class MatriculaService {
     @InjectRepository(Matricula) private readonly repo: Repository<Matricula>,
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly periodoService: PeriodoService,
+    private readonly email: EmailService,
+    private readonly config: ConfigService,
   ) {}
+
+  private readonly logger = new Logger(MatriculaService.name);
 
   /**
    * Matricula o aluno na turma, validando todas as regras de rematrícula.
@@ -145,9 +154,27 @@ export class MatriculaService {
   /** Admin lança o resultado (APROVADO / REPROVADO) ou reabre (MATRICULADO). */
   async atualizarSituacao(id: number, situacao: SituacaoMatricula) {
     const matricula = await this.findOne(id);
+    const anterior = matricula.situacao;
     matricula.situacao = situacao;
     await this.repo.save(matricula);
-    return this.findOne(id);
+    const atualizada = await this.findOne(id);
+
+    // Avisa o aluno quando sai um resultado novo (e não ao reabrir, nem ao repetir o mesmo).
+    // Sem await: o admin não espera o e-mail, e uma falha no envio não desfaz o lançamento.
+    if (situacao !== anterior && situacao !== SituacaoMatricula.MATRICULADO) {
+      void this.avisarResultado(atualizada);
+    }
+    return atualizada;
+  }
+
+  private async avisarResultado(matricula: Matricula) {
+    try {
+      const origens = origensPermitidas(this.config.get<string>('CORS_ORIGIN'));
+      const site = origens === '*' ? undefined : origens[0];
+      await this.email.enviar(emailDeResultado(matricula, site));
+    } catch (erro) {
+      this.logger.warn(`Não foi possível avisar o resultado da matrícula ${matricula.id}: ${(erro as Error).message}`);
+    }
   }
 
   /**

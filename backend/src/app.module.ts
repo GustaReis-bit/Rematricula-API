@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { EmailModule } from './modules/email/email.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { opcoesDoBanco } from './config/database.config';
@@ -38,6 +39,7 @@ import { UsuarioModule } from './modules/usuario/usuario.module';
       }),
     }),
 
+    EmailModule,
     AuthModule,
     UsuarioModule,
     PeriodoModule,

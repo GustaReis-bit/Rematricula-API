@@ -7,6 +7,7 @@ import './index.css'
 import { ApiError, esperarApi } from './lib/api'
 import { AuthProvider } from './lib/AuthProvider'
 import { Avisos } from './components/Avisos'
+import { LimiteDeErro } from './components/LimiteDeErro'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -24,13 +25,15 @@ void esperarApi()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AuthProvider>
-          <App />
-          <Avisos />
-        </AuthProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
+    <LimiteDeErro>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AuthProvider>
+            <App />
+            <Avisos />
+          </AuthProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </LimiteDeErro>
   </StrictMode>,
 )

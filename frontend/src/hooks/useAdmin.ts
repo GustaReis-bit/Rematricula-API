@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api } from '../lib/api'
+import type { Area, RegistroDeAuditoria } from '../lib/auditoria'
 import type { Pagina } from '../lib/paginacao'
 import type {
   Aluno,
@@ -64,6 +65,14 @@ export const useMatriculas = (
     queryKey: ['matriculas', 'admin', filtros],
     queryFn: () => api<Matricula[]>(comFiltros('/matriculas', filtros)),
     enabled: habilitado,
+  })
+
+/** Registro de atividades, do mais recente para o mais antigo. */
+export const useAuditoria = (filtros: { busca?: string; area?: Area | ''; pagina?: number } = {}) =>
+  useQuery({
+    queryKey: ['auditoria', filtros],
+    queryFn: () => api<Pagina<RegistroDeAuditoria>>(comFiltros('/auditoria', filtros)),
+    placeholderData: keepPreviousData,
   })
 
 export const useAdmins = () => useQuery({ queryKey: ['admins'], queryFn: () => api<Usuario[]>('/admins') })

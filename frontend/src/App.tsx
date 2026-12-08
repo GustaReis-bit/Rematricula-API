@@ -3,6 +3,7 @@ import { RotaProtegida } from './components/RotaProtegida'
 import { Carregando } from './components/ui'
 import { homeDoPerfil, useAuth } from './lib/auth-context'
 import { AdminLayout } from './pages/admin/AdminLayout'
+import { AtividadesPage } from './pages/admin/AtividadesPage'
 import { AdministradoresPage } from './pages/admin/AdministradoresPage'
 import { AlunoDetalhePage } from './pages/admin/AlunoDetalhePage'
 import { AlunosPage } from './pages/admin/AlunosPage'
@@ -58,6 +59,7 @@ export default function App() {
           <Route path="alunos" element={<AlunosPage />} />
           <Route path="alunos/:id" element={<AlunoDetalhePage />} />
           <Route path="administradores" element={<AdministradoresPage />} />
+          <Route path="atividades" element={<AtividadesPage />} />
           <Route path="perfil" element={<PerfilPage />} />
         </Route>
       </Route>

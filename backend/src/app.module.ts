@@ -9,6 +9,7 @@ import { TrocaDeSenhaGuard } from './common/guards/troca-de-senha.guard';
 import { opcoesDoBanco } from './config/database.config';
 import { validateEnv } from './config/env.validation';
 import { AlunoModule } from './modules/aluno/aluno.module';
+import { AuditoriaModule } from './modules/auditoria/auditoria.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CursoModule } from './modules/curso/curso.module';
 import { DisciplinaModule } from './modules/disciplina/disciplina.module';
@@ -50,6 +51,7 @@ import { UsuarioModule } from './modules/usuario/usuario.module';
     PreRequisitoModule,
     TurmaModule,
     MatriculaModule,
+    AuditoriaModule,
   ],
   controllers: [StatusController],
   providers: [

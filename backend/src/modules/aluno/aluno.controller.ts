@@ -12,6 +12,7 @@ import {
   Query,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -27,6 +28,7 @@ import { Role } from '../../common/enums/role.enum';
 import { AuthUser } from '../../common/interfaces/auth-user.interface';
 import { Aluno } from './aluno.entity';
 import { AlunoService } from './aluno.service';
+import { ImportarAlunosDto, ResultadoImportacaoDto } from './dto/importar-alunos.dto';
 import { CreateAlunoDto, FiltroAlunoDto, PaginaDeAlunosDto, UpdateAlunoDto } from './dto/create-aluno.dto';
 
 @ApiTags('Alunos')
@@ -41,6 +43,21 @@ export class AlunoController {
   @ApiOkResponse({ type: Aluno })
   me(@CurrentUser() user: AuthUser) {
     return this.service.findOne(user.alunoId!);
+  }
+
+  @Post('importar')
+  @Roles(Role.ADMIN)
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Importa alunos de uma planilha: tudo ou nada (admin)',
+    description:
+      'Se alguma linha tiver erro, nada é gravado e a resposta (400) traz `erros: [{ linha, mensagem }]` (a linha 1 é o cabeçalho). ' +
+      'Os alunos ficam sem senha conhecida: criam a sua pelo convite por e-mail (`enviarConvite`) ou por "Esqueci minha senha".',
+  })
+  @ApiCreatedResponse({ type: ResultadoImportacaoDto })
+  @ApiBadRequestResponse({ description: 'Linhas com erro; nada foi importado' })
+  importar(@Body() dto: ImportarAlunosDto) {
+    return this.service.importar(dto);
   }
 
   @Post()

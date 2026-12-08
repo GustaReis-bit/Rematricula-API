@@ -10,6 +10,8 @@ import { api } from '../lib/api'
 export function RedefinirSenhaPage() {
   const [params] = useSearchParams()
   const token = params.get('token') ?? ''
+  // Convite de quem foi cadastrado pela planilha: a pessoa cria a primeira senha
+  const convite = params.get('convite') === '1'
   const navigate = useNavigate()
   const [novaSenha, setNovaSenha] = useState('')
   const [confirmacao, setConfirmacao] = useState('')
@@ -51,7 +53,14 @@ export function RedefinirSenhaPage() {
   }
 
   return (
-    <TelaDeEntrada titulo="Criar senha nova" subtitulo="Depois disso, as sessões abertas com a senha antiga são encerradas.">
+    <TelaDeEntrada
+      titulo={convite ? 'Boas-vindas! Crie sua senha' : 'Criar senha nova'}
+      subtitulo={
+        convite
+          ? 'É com ela e com o seu e-mail que você vai entrar na Rematrícula.'
+          : 'Depois disso, as sessões abertas com a senha antiga são encerradas.'
+      }
+    >
       <form onSubmit={salvar} className="mt-8 space-y-5">
         <div>
           <label htmlFor="nova-senha" className="block text-sm font-medium text-slate-700">

@@ -91,6 +91,8 @@ Em desenvolvimento elas continuam funcionando, para os dados de demonstração. 
 - criar a senha nova encerra as sessões abertas, e trocar a senha pelo perfil invalida um link pedido antes;
 - o link usa o primeiro endereço do `CORS_ORIGIN`. Sem `RESEND_API_KEY`, fora de produção, ele aparece no terminal da API.
 
+**Importação de alunos.** O admin pode cadastrar vários alunos de uma planilha (`POST /alunos/importar`). Se alguma linha tiver erro (e-mail inválido ou já cadastrado, RA repetido, curso inexistente...), nada é gravado e a resposta diz a linha de cada erro. Os importados não recebem senha conhecida: com `enviarConvite`, cada um recebe por e-mail um link de 7 dias para criar a própria senha. Depois disso, ou sem o convite, vale o "Esqueci minha senha".
+
 Depois de **5 senhas incorretas** seguidas, o login daquele e-mail fica bloqueado por 15 minutos para aquele IP (resposta `429`). Acertar a senha zera a contagem. A contagem fica em memória: reiniciar a API a limpa.
 
 ---
@@ -129,6 +131,7 @@ Só matrículas `MATRICULADO` podem ser canceladas. O aluno cancela apenas com a
 | DELETE | `/admins/:id` | admin | Remove um administrador. Não remove a própria conta nem o último admin, e o acesso do removido acaba na hora |
 | GET | `/alunos/me` | aluno | Dados do aluno logado |
 | POST · GET · GET/:id · PATCH · DELETE | `/alunos` | admin | CRUD de alunos. A lista é paginada (`?pagina=1&porPagina=20`, máximo 100), filtra por curso (`?cursoId=`) e busca no nome, no e-mail e no RA ignorando maiúsculas e acentos (`?busca=joao`). Responde `{ itens, total, pagina, porPagina, totalPaginas }` |
+| POST | `/alunos/importar` | admin | `{ alunos: [{ nome, email, ra, curso }], enviarConvite }`: importa até 1000 alunos de uma planilha, tudo ou nada. Com erro, responde `400` com `erros: [{ linha, mensagem }]` |
 | GET | `/periodos/atual` | todos | Período da rematrícula e se ela está aberta agora |
 | GET | `/periodos` | todos | Lista os períodos letivos |
 | POST · PATCH · DELETE | `/periodos` | admin | Cadastra o período, a janela de rematrícula e qual é o atual |

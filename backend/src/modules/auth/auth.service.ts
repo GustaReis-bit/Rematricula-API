@@ -15,13 +15,15 @@ import { UsuarioService } from '../usuario/usuario.service';
 import { AlterarSenhaDto } from './dto/alterar-senha.dto';
 import { LoginDto, LoginResponseDto } from './dto/login.dto';
 import { EsqueciSenhaDto, RedefinirSenhaDto } from './dto/redefinir-senha.dto';
-import { emailDeRedefinicao } from './email-redefinicao';
+import { emailDeConvite, emailDeRedefinicao } from './email-redefinicao';
 import { TentativasService } from './tentativas.service';
 
 /** Por quanto tempo o link de "esqueci minha senha" vale. */
 export const VALIDADE_LINK_MINUTOS = 60;
 /** Intervalo mínimo entre dois e-mails de redefinição para a mesma conta (evita encher a caixa de alguém). */
 export const INTERVALO_ENTRE_LINKS_MS = 2 * 60 * 1000;
+/** Por quanto tempo vale o convite enviado a quem foi importado pela planilha. */
+export const VALIDADE_CONVITE_DIAS = 7;
 
 const hashDoToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -112,11 +114,11 @@ export class AuthService {
     const usuario = await this.usuarioService.findParaRedefinicao(email);
     if (!usuario) return;
 
-    // Um link enviado há menos de 2 minutos ainda está a caminho: não manda outro
-    const enviadoEm = usuario.tokenRedefinicaoExpiraEm
-      ? usuario.tokenRedefinicaoExpiraEm.getTime() - VALIDADE_LINK_MINUTOS * 60_000
-      : 0;
-    if (Date.now() - enviadoEm < INTERVALO_ENTRE_LINKS_MS) return;
+    // Um link de 1 hora enviado há menos de 2 minutos ainda está a caminho: não manda outro.
+    // (Um convite de 7 dias não segura o pedido: quem o perdeu pode pedir um link novo.)
+    const restante = (usuario.tokenRedefinicaoExpiraEm?.getTime() ?? 0) - Date.now();
+    const validade = VALIDADE_LINK_MINUTOS * 60_000;
+    if (restante > validade - INTERVALO_ENTRE_LINKS_MS && restante <= validade) return;
 
     const site = enderecoDoSite(this.config);
     if (!site) {
@@ -135,6 +137,35 @@ export class AuthService {
     // Na sua máquina, sem o Resend configurado, o link aparece no terminal da API
     if (!enviado && this.config.get<string>('NODE_ENV') !== 'production') {
       this.logger.log(`Link de redefinição de senha para ${usuario.email}: ${link}`);
+    }
+  }
+
+  /**
+   * Convite para quem foi cadastrado sem senha conhecida (importação pela planilha): um link de 7 dias
+   * para criar a própria senha. Envia um por vez, em segundo plano; quem não receber pode usar "Esqueci minha senha".
+   */
+  async enviarConvites(usuarios: { id: number; nome: string; email: string }[]) {
+    const site = enderecoDoSite(this.config);
+    if (!site) {
+      this.logger.warn('Sem CORS_ORIGIN com o endereço do site, não há como montar os links dos convites.');
+      return;
+    }
+    for (const usuario of usuarios) {
+      try {
+        const token = randomBytes(32).toString('base64url');
+        await this.usuarioService.salvarTokenRedefinicao(
+          usuario.id,
+          hashDoToken(token),
+          new Date(Date.now() + VALIDADE_CONVITE_DIAS * 24 * 60 * 60_000),
+        );
+        const link = `${site}/redefinir-senha?token=${token}&convite=1`;
+        const enviado = await this.email.enviar(emailDeConvite(usuario.nome, usuario.email, link, VALIDADE_CONVITE_DIAS));
+        if (!enviado && this.config.get<string>('NODE_ENV') !== 'production') {
+          this.logger.log(`Convite para ${usuario.email}: ${link}`);
+        }
+      } catch (erro) {
+        this.logger.warn(`Não foi possível enviar o convite para ${usuario.email}: ${(erro as Error).message}`);
+      }
     }
   }
 

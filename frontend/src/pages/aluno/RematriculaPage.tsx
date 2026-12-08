@@ -4,8 +4,11 @@ import { Carregando, Erro, Vazio } from '../../components/ui'
 import {
   useAlunoLogado,
   useCancelarMatricula,
+  useEntrarNaEspera,
   useMatricular,
+  useMinhasEsperas,
   useMinhasMatriculas,
+  useSairDaEspera,
   usePeriodoAtual,
   usePrerequisitos,
   useTurmasDoCurso,
@@ -19,15 +22,16 @@ import { TurmaCard } from './TurmaCard'
 /** Ordem na lista: primeiro o que o aluno já tem, depois o que pode escolher, depois o resto. */
 const PRIORIDADE: Record<StatusTurma['tipo'], number> = {
   matriculado: 0,
-  disponivel: 1,
-  choque: 2,
-  limite: 3,
-  'sem-vagas': 4,
-  prerequisito: 5,
-  'cursando-outra': 6,
-  fechado: 7,
-  'ja-cursou': 8,
-  aprovado: 9,
+  'na-espera': 1,
+  disponivel: 2,
+  'sem-vagas': 3,
+  choque: 4,
+  limite: 5,
+  prerequisito: 6,
+  'cursando-outra': 7,
+  fechado: 8,
+  'ja-cursou': 9,
+  aprovado: 10,
 }
 
 export function RematriculaPage() {
@@ -38,6 +42,9 @@ export function RematriculaPage() {
   const periodoAtual = usePeriodoAtual()
   const matricular = useMatricular()
   const cancelar = useCancelarMatricula()
+  const esperas = useMinhasEsperas()
+  const entrarNaEspera = useEntrarNaEspera()
+  const sairDaEspera = useSairDaEspera()
 
   const [periodoEscolhido, setPeriodoEscolhido] = useState<string | null>(null)
   const [busca, setBusca] = useState('')
@@ -60,15 +67,15 @@ export function RematriculaPage() {
     const termo = busca.trim().toLowerCase()
     return (turmas.data ?? [])
       .filter((t) => t.periodoLetivo === periodo)
-      .map((turma) => ({ turma, status: avaliarTurma(turma, matriculas.data ?? [], prerequisitos.data ?? [], janela) }))
+      .map((turma) => ({ turma, status: avaliarTurma(turma, matriculas.data ?? [], prerequisitos.data ?? [], janela, esperas.data) }))
       .filter(({ turma }) => !termo || `${turma.disciplina.codigo} ${turma.disciplina.nome} ${turma.professor}`.toLowerCase().includes(termo))
-      .filter(({ status }) => !soDisponiveis || status.tipo === 'disponivel' || status.tipo === 'matriculado')
+      .filter(({ status }) => !soDisponiveis || ['disponivel', 'matriculado', 'na-espera'].includes(status.tipo))
       .sort((a, b) => PRIORIDADE[a.status.tipo] - PRIORIDADE[b.status.tipo] || a.turma.disciplina.codigo.localeCompare(b.turma.disciplina.codigo))
-  }, [turmas.data, matriculas.data, prerequisitos.data, janela, periodo, busca, soDisponiveis])
+  }, [turmas.data, matriculas.data, prerequisitos.data, janela, esperas.data, periodo, busca, soDisponiveis])
 
   const grade = (matriculas.data ?? []).filter((m) => m.situacao === 'MATRICULADO' && m.turma.periodoLetivo === periodo)
 
-  const queries = [aluno, turmas, matriculas, prerequisitos, periodoAtual]
+  const queries = [aluno, turmas, matriculas, prerequisitos, periodoAtual, esperas]
   const erro = queries.find((q) => q.error)?.error
   if (erro) return <Erro mensagem={erro.message} onTentarNovamente={() => queries.forEach((q) => q.refetch())} />
   if (queries.some((q) => q.isPending)) return <Carregando texto="Carregando turmas..." />
@@ -145,8 +152,14 @@ export function RematriculaPage() {
                   onCancelar={() => {
                     if (status.tipo === 'matriculado') cancelar.mutate(status.matricula)
                   }}
+                  onEntrarNaEspera={() => entrarNaEspera.mutate(turma)}
+                  onSairDaEspera={() => sairDaEspera.mutate(turma)}
                   matriculando={matricular.isPending && matricular.variables?.id === turma.id}
                   cancelando={cancelar.isPending && cancelar.variables?.turma.id === turma.id}
+                  mexendoNaFila={
+                    (entrarNaEspera.isPending && entrarNaEspera.variables?.id === turma.id) ||
+                    (sairDaEspera.isPending && sairDaEspera.variables?.id === turma.id)
+                  }
                 />
               ))}
             </div>

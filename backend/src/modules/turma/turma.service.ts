@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Disciplina } from '../disciplina/disciplina.entity';
+import { MatriculaService } from '../matricula/matricula.service';
 import { Matricula } from '../matricula/matricula.entity';
 import { CreateTurmaDto, FiltroTurmaDto, UpdateTurmaDto } from './dto/create-turma.dto';
 import { Turma } from './turma.entity';
@@ -11,6 +12,7 @@ export class TurmaService {
   constructor(
     @InjectRepository(Turma) private readonly repo: Repository<Turma>,
     @InjectRepository(Disciplina) private readonly disciplinaRepo: Repository<Disciplina>,
+    private readonly matriculas: MatriculaService,
   ) {}
 
   async create(dto: CreateTurmaDto) {
@@ -56,6 +58,8 @@ export class TurmaService {
     delete turma.matriculados;
     delete turma.vagasDisponiveis;
     await this.repo.save(turma);
+    // Mais vagas: quem está na lista de espera entra
+    if (dto.vagas !== undefined) await this.matriculas.promoverDaEspera(id);
     return this.findOne(id);
   }
 

@@ -6,6 +6,7 @@ import type {
   Aluno,
   Curso,
   Disciplina,
+  EsperaNaTurma,
   Matricula,
   PeriodoLetivo,
   PreRequisito,
@@ -38,6 +39,10 @@ export const usePrerequisitosAdmin = () =>
 
 export const useTurmas = (filtros: { periodoLetivo?: string; cursoId?: number; disciplinaId?: number } = {}) =>
   useQuery({ queryKey: ['turmas', 'admin', filtros], queryFn: () => api<Turma[]>(comFiltros('/turmas', filtros)) })
+
+/** Fila de espera da turma, na ordem em que as vagas serão oferecidas. */
+export const useFilaDaTurma = (turmaId: number) =>
+  useQuery({ queryKey: ['lista-espera', 'turma', turmaId], queryFn: () => api<EsperaNaTurma[]>(`/lista-espera/turma/${turmaId}`) })
 
 export const useTurma = (id: number) => useQuery({ queryKey: ['turmas', 'detalhe', id], queryFn: () => api<Turma>(`/turmas/${id}`) })
 

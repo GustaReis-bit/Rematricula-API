@@ -1,4 +1,4 @@
-import { Clock, Plus, User, X } from 'lucide-react'
+import { Clock, Hourglass, Plus, User, X } from 'lucide-react'
 import { Badge, BotaoConfirmar, Button, Card } from '../../components/ui'
 import { cx } from '../../lib/cx'
 import type { StatusTurma } from '../../lib/elegibilidade'
@@ -10,18 +10,22 @@ interface Props {
   status: StatusTurma
   onMatricular: () => void
   onCancelar: () => void
+  onEntrarNaEspera: () => void
+  onSairDaEspera: () => void
   matriculando: boolean
   cancelando: boolean
+  mexendoNaFila: boolean
 }
 
-export function TurmaCard({ turma, status, onMatricular, onCancelar, matriculando, cancelando }: Props) {
-  const inativa = !['disponivel', 'matriculado'].includes(status.tipo)
+export function TurmaCard({ turma, status, ...acoes }: Props) {
+  const inativa = !['disponivel', 'matriculado', 'na-espera'].includes(status.tipo)
 
   return (
     <Card
       className={cx(
         'flex flex-col gap-4 p-5 transition sm:flex-row sm:items-center',
         status.tipo === 'matriculado' && 'ring-2 ring-emerald-300',
+        status.tipo === 'na-espera' && 'ring-2 ring-sky-300',
         inativa && 'bg-slate-50/60',
       )}
     >
@@ -46,13 +50,7 @@ export function TurmaCard({ turma, status, onMatricular, onCancelar, matriculand
 
       <div className="flex items-center gap-5 sm:flex-col sm:items-end sm:gap-3">
         <Vagas turma={turma} />
-        <Acao
-          status={status}
-          onMatricular={onMatricular}
-          onCancelar={onCancelar}
-          matriculando={matriculando}
-          cancelando={cancelando}
-        />
+        <Acao status={status} {...acoes} />
       </div>
     </Card>
   )
@@ -96,6 +94,12 @@ function Motivo({ status }: { status: StatusTurma }) {
           Passaria do limite de {status.maximo}h do período: você já tem {status.cursando}h
         </p>
       )
+    case 'na-espera':
+      return (
+        <p className="text-sm text-sky-700">
+          Você é o {status.posicao}º da fila. Se abrir uma vaga, a matrícula é feita sozinha e você recebe um e-mail.
+        </p>
+      )
     case 'cursando-outra':
       return (
         <p className="text-sm text-sky-700">
@@ -107,7 +111,16 @@ function Motivo({ status }: { status: StatusTurma }) {
   }
 }
 
-function Acao({ status, onMatricular, onCancelar, matriculando, cancelando }: Omit<Props, 'turma'>) {
+function Acao({
+  status,
+  onMatricular,
+  onCancelar,
+  onEntrarNaEspera,
+  onSairDaEspera,
+  matriculando,
+  cancelando,
+  mexendoNaFila,
+}: Omit<Props, 'turma'>) {
   switch (status.tipo) {
     case 'disponivel':
       return (
@@ -139,7 +152,29 @@ function Acao({ status, onMatricular, onCancelar, matriculando, cancelando }: Om
     case 'prerequisito':
       return <Badge tom="aviso">Pré-requisito pendente</Badge>
     case 'sem-vagas':
-      return <Badge tom="perigo">Sem vagas</Badge>
+      return (
+        <div className="flex flex-col items-end gap-2">
+          <Badge tom="perigo">Sem vagas</Badge>
+          {status.podeEsperar && (
+            <Button variante="secondary" tamanho="sm" icone={Hourglass} carregando={mexendoNaFila} onClick={onEntrarNaEspera}>
+              Entrar na lista de espera
+            </Button>
+          )}
+        </div>
+      )
+    case 'na-espera':
+      return (
+        <div className="flex flex-col items-end gap-2">
+          <Badge tom="info">Na lista de espera · {status.posicao}º</Badge>
+          <BotaoConfirmar
+            rotulo="Sair da fila"
+            icone={X}
+            pergunta="Sair da lista de espera?"
+            onConfirmar={onSairDaEspera}
+            carregando={mexendoNaFila}
+          />
+        </div>
+      )
     case 'choque':
       return <Badge tom="aviso">Choque de horário</Badge>
     case 'limite':

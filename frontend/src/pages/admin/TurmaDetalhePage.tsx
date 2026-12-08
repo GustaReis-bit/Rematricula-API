@@ -1,10 +1,10 @@
-import { ArrowLeft, Check, ClipboardList, Download, RotateCcw, X } from 'lucide-react'
+import { ArrowLeft, Check, ClipboardList, Download, Hourglass, RotateCcw, X } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Cabecalho } from '../../components/Cabecalho'
 import { Tabela, Td } from '../../components/Tabela'
 import { Badge, BotaoConfirmar, Button, Card, Carregando, Erro, Vazio } from '../../components/ui'
 import { api } from '../../lib/api'
-import { useAcao, useMatriculas, useTurma } from '../../hooks/useAdmin'
+import { useAcao, useFilaDaTurma, useMatriculas, useTurma } from '../../hooks/useAdmin'
 import { baixarCsv, csvDeMatriculas, paraNomeDeArquivo } from '../../lib/csv'
 import { data, horario, SITUACAO_LABEL } from '../../lib/format'
 import type { Matricula, SituacaoMatricula } from '../../lib/types'
@@ -20,6 +20,7 @@ export function TurmaDetalhePage() {
   const id = Number(useParams().id)
   const turma = useTurma(id)
   const matriculas = useMatriculas({ turmaId: id })
+  const fila = useFilaDaTurma(id)
 
   const atualizar = useAcao(lancar, {
     sucesso: ({ situacao }) => `Situação alterada para ${SITUACAO_LABEL[situacao].toLowerCase()}`,
@@ -34,7 +35,8 @@ export function TurmaDetalhePage() {
   })
   const cancelar = useAcao((mid: number) => api<void>(`/matriculas/${mid}`, { method: 'DELETE' }), {
     sucesso: 'Matrícula cancelada',
-    invalida: ['matriculas', 'turmas'],
+    // A vaga pode ter ido para o primeiro da lista de espera
+    invalida: ['matriculas', 'turmas', 'lista-espera'],
     toastErro: true,
   })
 
@@ -85,6 +87,7 @@ export function TurmaDetalhePage() {
               {SITUACAO_LABEL[s]}: {(matriculas.data ?? []).filter((m) => m.situacao === s).length}
             </Badge>
           ))}
+          {(fila.data?.length ?? 0) > 0 && <Badge tom="aviso">Lista de espera: {fila.data!.length}</Badge>}
         </div>
       </Card>
 
@@ -136,6 +139,36 @@ export function TurmaDetalhePage() {
             )
           })}
         </Tabela>
+      )}
+
+      {(fila.data?.length ?? 0) > 0 && (
+        <section className="space-y-3" aria-labelledby="titulo-fila">
+          <div>
+            <h2 id="titulo-fila" className="flex items-center gap-2 font-semibold text-slate-900">
+              <Hourglass className="size-4 text-slate-400" aria-hidden />
+              Lista de espera
+            </h2>
+            <p className="text-sm text-slate-500">
+              Quando abrir uma vaga, o primeiro da fila que ainda puder cursar a turma é matriculado automaticamente e avisado
+              por e-mail. Aumentar as vagas da turma também chama a fila.
+            </p>
+          </div>
+          <Tabela colunas={['Posição', 'Aluno', 'RA', 'Na fila desde']}>
+            {fila.data!.map((e) => (
+              <tr key={e.id}>
+                <Td className="font-semibold text-slate-900">{e.posicao}º</Td>
+                <Td>
+                  <Link to={`/admin/alunos/${e.aluno.id}`} className="font-medium text-slate-900 hover:text-brand-700">
+                    {e.aluno.usuario.nome}
+                  </Link>
+                  <p className="text-xs text-slate-500">{e.aluno.usuario.email}</p>
+                </Td>
+                <Td className="text-slate-600">{e.aluno.ra}</Td>
+                <Td className="text-slate-600">{data(e.criadoEm)}</Td>
+              </tr>
+            ))}
+          </Tabela>
+        </section>
       )}
     </div>
   )

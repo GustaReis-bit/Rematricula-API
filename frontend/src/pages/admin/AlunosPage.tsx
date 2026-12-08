@@ -1,4 +1,4 @@
-import { Eye, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
+import { Eye, FileUp, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Cabecalho } from '../../components/Cabecalho'
@@ -12,6 +12,7 @@ import { useAtrasado } from '../../hooks/useAtrasado'
 import { classeInput } from '../../lib/estilos'
 import { lerPagina } from '../../lib/paginacao'
 import type { Aluno } from '../../lib/types'
+import { ImportarAlunos } from './ImportarAlunos'
 
 export function AlunosPage() {
   const cursos = useCursos()
@@ -48,6 +49,7 @@ export function AlunosPage() {
     pagina,
   })
   const [editando, setEditando] = useState<Aluno | 'novo' | null>(null)
+  const [importando, setImportando] = useState(false)
   const excluir = useAcao(rest.excluir('/alunos'), { sucesso: 'Aluno excluído', invalida: ['alunos', 'matriculas', 'turmas'], toastErro: true })
 
   const lista = alunos.data?.itens ?? []
@@ -68,9 +70,14 @@ export function AlunosPage() {
         titulo="Alunos"
         descricao="Cadastro dos alunos e de seus acessos ao portal."
         acoes={
-          <Button icone={Plus} onClick={() => setEditando('novo')}>
-            Novo aluno
-          </Button>
+          <>
+            <Button variante="secondary" icone={FileUp} onClick={() => setImportando(true)}>
+              Importar planilha
+            </Button>
+            <Button icone={Plus} onClick={() => setEditando('novo')}>
+              Novo aluno
+            </Button>
+          </>
         }
       />
 
@@ -137,6 +144,10 @@ export function AlunosPage() {
           {alunos.data && <Paginacao pagina={alunos.data} onMudar={(n) => mudar({ pagina: n })} />}
         </div>
       )}
+
+      <Modal aberto={importando} titulo="Importar alunos" descricao="Cadastre vários alunos de uma vez a partir de uma planilha." largura="lg" onFechar={() => setImportando(false)}>
+        {importando && <ImportarAlunos onFechar={() => setImportando(false)} />}
+      </Modal>
 
       <Modal aberto={editando !== null} titulo={editando === 'novo' ? 'Novo aluno' : 'Editar aluno'} onFechar={() => setEditando(null)}>
         {editando !== null && <FormAluno aluno={editando === 'novo' ? null : editando} onFechar={() => setEditando(null)} />}

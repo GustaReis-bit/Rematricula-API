@@ -14,10 +14,13 @@ export const tokenStorage = {
 /** Erro vindo da API, já com a mensagem pronta para mostrar ao usuário. */
 export class ApiError extends Error {
   status: number
+  /** Corpo da resposta de erro, para quem precisa de mais que a mensagem (ex.: os erros por linha da importação) */
+  corpo?: unknown
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, corpo?: unknown) {
     super(message)
     this.status = status
+    this.corpo = corpo
   }
 }
 
@@ -71,7 +74,7 @@ export async function api<T>(path: string, options: { method?: Method; body?: un
     const raw = data?.message
     const message = Array.isArray(raw) ? raw.join('; ') : (raw ?? `Erro ${response.status}`)
     if (response.status === 401 && token && path !== '/auth/login') onUnauthorized?.(message)
-    throw new ApiError(response.status, message)
+    throw new ApiError(response.status, message, data)
   }
 
   return data as T

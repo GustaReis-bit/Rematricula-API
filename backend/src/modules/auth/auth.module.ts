@@ -25,5 +25,7 @@ import { TentativasService } from './tentativas.service';
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, TentativasService],
+  // Os convites da importação de alunos usam o mesmo link do "esqueci minha senha"
+  exports: [AuthService],
 })
 export class AuthModule {}

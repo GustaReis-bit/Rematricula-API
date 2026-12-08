@@ -1,13 +1,18 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
+import { isEmail } from 'class-validator';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { escaparLike, PaginaDto } from '../../common/dto/paginacao.dto';
 import { Role } from '../../common/enums/role.enum';
+import { AuthService } from '../auth/auth.service';
 import { Curso } from '../curso/curso.entity';
 import { Usuario } from '../usuario/usuario.entity';
 import { UsuarioService } from '../usuario/usuario.service';
 import { Aluno } from './aluno.entity';
 import { CreateAlunoDto, FiltroAlunoDto, UpdateAlunoDto } from './dto/create-aluno.dto';
+import { ErroDeLinhaDto, ImportarAlunosDto, ResultadoImportacaoDto } from './dto/importar-alunos.dto';
 
 const COM_ACENTO = 'áàâãäéèêëíìîïóòôõöúùûüç';
 const SEM_ACENTO = 'aaaaaeeeeiiiiooooouuuuc';
@@ -18,7 +23,78 @@ export class AlunoService {
     @InjectRepository(Aluno) private readonly repo: Repository<Aluno>,
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly usuarioService: UsuarioService,
+    private readonly authService: AuthService,
   ) {}
+
+  /**
+   * Cadastra vários alunos de uma planilha: tudo ou nada. Se alguma linha tiver erro, nada é gravado
+   * e a resposta (400) lista os erros com o número da linha (a linha 1 é o cabeçalho).
+   *
+   * Ninguém recebe uma senha conhecida: todos ficam com o hash de um segredo aleatório que é descartado.
+   * O aluno cria a senha pelo convite por e-mail ou por "Esqueci minha senha". Um hash só para todos
+   * evita rodar o bcrypt mil vezes, e não enfraquece nada, porque ninguém conhece o segredo.
+   */
+  async importar(dto: ImportarAlunosDto): Promise<ResultadoImportacaoDto> {
+    const linhas = dto.alunos.map((l) => ({ ...l, email: l.email.toLowerCase() }));
+    const cursos = await this.dataSource.getRepository(Curso).find();
+    const cursoPorSigla = new Map(cursos.map((c) => [c.sigla.toUpperCase(), c]));
+    const usuariosExistentes = await this.dataSource
+      .getRepository(Usuario)
+      .find({ select: { email: true }, where: { email: In(linhas.map((l) => l.email)) } });
+    const emailsNoBanco = new Set(usuariosExistentes.map((u) => u.email));
+    const alunosExistentes = await this.repo.find({ select: { ra: true }, where: { ra: In(linhas.map((l) => l.ra)) } });
+    const rasNoBanco = new Set(alunosExistentes.map((a) => a.ra));
+
+    const erros: ErroDeLinhaDto[] = [];
+    const vistos = { email: new Map<string, number>(), ra: new Map<string, number>() };
+    linhas.forEach((l, i) => {
+      const linha = i + 2;
+      const erro = (mensagem: string) => erros.push({ linha, mensagem });
+      if (!l.nome) erro('Nome em branco');
+      else if (l.nome.length > 120) erro('Nome com mais de 120 caracteres');
+      if (!isEmail(l.email)) erro(l.email ? `E-mail inválido: ${l.email}` : 'E-mail em branco');
+      else if (l.email.length > 160) erro('E-mail com mais de 160 caracteres');
+      else if (emailsNoBanco.has(l.email)) erro(`Já existe um usuário com o e-mail ${l.email}`);
+      else if (vistos.email.has(l.email)) erro(`E-mail ${l.email} repetido (já está na linha ${vistos.email.get(l.email)})`);
+      if (!l.ra) erro('RA em branco');
+      else if (l.ra.length > 20) erro('RA com mais de 20 caracteres');
+      else if (rasNoBanco.has(l.ra)) erro(`Já existe um aluno com o RA ${l.ra}`);
+      else if (vistos.ra.has(l.ra)) erro(`RA ${l.ra} repetido (já está na linha ${vistos.ra.get(l.ra)})`);
+      if (!cursoPorSigla.has(l.curso.toUpperCase())) {
+        erro(l.curso ? `Curso ${l.curso} não cadastrado (use a sigla, ex.: ${cursos[0]?.sigla ?? 'ES'})` : 'Curso em branco');
+      }
+      vistos.email.set(l.email, vistos.email.get(l.email) ?? linha);
+      vistos.ra.set(l.ra, vistos.ra.get(l.ra) ?? linha);
+    });
+    if (erros.length > 0) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `A planilha tem ${erros.length} erro${erros.length === 1 ? '' : 's'}. Nenhum aluno foi importado.`,
+        erros,
+        error: 'Bad Request',
+      });
+    }
+
+    const senha = await bcrypt.hash(randomBytes(32).toString('base64url'), 10);
+    const usuarios = await this.dataSource.transaction(async (manager) => {
+      const criados = await manager.save(
+        Usuario,
+        linhas.map((l) => manager.create(Usuario, { nome: l.nome, email: l.email, senha, role: Role.ALUNO })),
+        { chunk: 200 },
+      );
+      await manager.save(
+        Aluno,
+        linhas.map((l, i) =>
+          manager.create(Aluno, { ra: l.ra, usuario: criados[i], curso: cursoPorSigla.get(l.curso.toUpperCase()) }),
+        ),
+        { chunk: 200 },
+      );
+      return criados;
+    });
+
+    if (dto.enviarConvite) void this.authService.enviarConvites(usuarios);
+    return { importados: usuarios.length, convites: dto.enviarConvite ? usuarios.length : 0 };
+  }
 
   /** Cria usuário (login) + aluno na mesma transação: ou cria os dois, ou nenhum. */
   async create(dto: CreateAlunoDto) {

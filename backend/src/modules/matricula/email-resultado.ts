@@ -1,4 +1,5 @@
 import type { Email } from '../email/email.service';
+import { escapar, moldura } from '../email/html';
 import type { Matricula } from './matricula.entity';
 import { SituacaoMatricula } from './situacao-matricula.enum';
 
@@ -7,10 +8,6 @@ const ROTULO: Record<SituacaoMatricula, string> = {
   [SituacaoMatricula.APROVADO]: 'Aprovado',
   [SituacaoMatricula.REPROVADO]: 'Reprovado',
 };
-
-/** Nomes vêm do cadastro: no HTML, viram texto e nunca tags. */
-const escapar = (texto: string) =>
-  texto.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /** E-mail avisando o aluno do resultado de uma disciplina. `site` é o endereço do front (para o link). */
 export function emailDeResultado(matricula: Matricula, site?: string): Email {
@@ -30,13 +27,10 @@ export function emailDeResultado(matricula: Matricula, site?: string): Email {
   ].join('\n');
 
   const cor = situacao === SituacaoMatricula.APROVADO ? '#047857' : '#b91c1c';
-  const html = `<div style="font-family: system-ui, sans-serif; color: #1e293b; max-width: 520px">
-  <p>Olá, ${escapar(primeiroNome)}!</p>
+  const html = moldura(`<p>Olá, ${escapar(primeiroNome)}!</p>
   <p>Saiu o resultado de <strong>${escapar(disciplina)}</strong> (${escapar(turma.periodoLetivo)}):</p>
   <p style="font-size: 20px; font-weight: 600; color: ${cor}">${resultado}</p>
-  ${link ? `<p><a href="${escapar(link)}" style="color: #234075">Ver o meu histórico</a></p>` : ''}
-  <p style="font-size: 12px; color: #64748b">Este é um aviso automático do sistema de Rematrícula.</p>
-</div>`;
+  ${link ? `<p><a href="${escapar(link)}" style="color: #234075">Ver o meu histórico</a></p>` : ''}`);
 
   return { para: aluno.usuario.email, assunto: `Resultado em ${turma.disciplina.codigo}: ${resultado}`, texto, html };
 }

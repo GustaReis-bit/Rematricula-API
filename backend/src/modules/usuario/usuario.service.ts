@@ -60,6 +60,34 @@ export class UsuarioService implements OnApplicationBootstrap {
       .getOne();
   }
 
+  /** Usuário pelo e-mail, com o prazo do link de redefinição de senha em aberto (se houver). */
+  findParaRedefinicao(email: string) {
+    return this.repo
+      .createQueryBuilder('u')
+      .addSelect('u.tokenRedefinicaoExpiraEm')
+      .where('u.email = :email', { email: email.trim().toLowerCase() })
+      .getOne();
+  }
+
+  async salvarTokenRedefinicao(id: number, hash: string, expiraEm: Date) {
+    await this.repo.update(id, { tokenRedefinicao: hash, tokenRedefinicaoExpiraEm: expiraEm });
+  }
+
+  /**
+   * Gasta o link: apaga o token e devolve o id do dono, numa única instrução.
+   * Dois pedidos com o mesmo link ao mesmo tempo: só um encontra o token.
+   */
+  async consumirTokenRedefinicao(hash: string): Promise<number | null> {
+    const resultado = await this.repo
+      .createQueryBuilder()
+      .update(Usuario)
+      .set({ tokenRedefinicao: null, tokenRedefinicaoExpiraEm: null })
+      .where('token_redefinicao = :hash AND token_redefinicao_expira_em > now()', { hash })
+      .returning('id')
+      .execute();
+    return (resultado.raw as { id: number }[])[0]?.id ?? null;
+  }
+
   findById(id: number) {
     return this.repo.findOneBy({ id });
   }
@@ -87,6 +115,9 @@ export class UsuarioService implements OnApplicationBootstrap {
     if (data.senha) {
       usuario.senha = await bcrypt.hash(data.senha, BCRYPT_ROUNDS);
       usuario.versaoSessao += 1; // encerra as sessões abertas com a senha antiga
+      // Um link de "esqueci minha senha" pedido antes da troca deixa de valer
+      usuario.tokenRedefinicao = null;
+      usuario.tokenRedefinicaoExpiraEm = null;
     }
 
     return repo.save(usuario);

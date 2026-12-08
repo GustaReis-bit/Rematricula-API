@@ -25,8 +25,12 @@ export class TentativasService {
    * Executa a verificação de senha dentro do limite. `verificar` devolve null quando a senha está errada.
    * A tentativa é contada ANTES de verificar, para que requisições simultâneas não furem o limite.
    */
-  async executar<T>(chave: string, verificar: () => Promise<T | null>): Promise<T | null> {
-    this.contar(chave);
+  async executar<T>(
+    chave: string,
+    verificar: () => Promise<T | null>,
+    motivo = 'Muitas tentativas com senha incorreta',
+  ): Promise<T | null> {
+    this.contar(chave, motivo);
     try {
       const resultado = await verificar();
       if (resultado !== null) this.registros.delete(chave);
@@ -40,7 +44,7 @@ export class TentativasService {
     }
   }
 
-  private contar(chave: string) {
+  private contar(chave: string, motivo: string) {
     const agora = Date.now();
     if (this.registros.size >= LIMPEZA_A_CADA) this.removerExpirados(agora);
 
@@ -52,7 +56,7 @@ export class TentativasService {
       throw new HttpException(
         {
           statusCode: HttpStatus.TOO_MANY_REQUESTS,
-          message: `Muitas tentativas com senha incorreta. Tente novamente em ${minutos} minuto${minutos === 1 ? '' : 's'}.`,
+          message: `${motivo}. Tente novamente em ${minutos} minuto${minutos === 1 ? '' : 's'}.`,
           error: 'Too Many Requests',
         },
         HttpStatus.TOO_MANY_REQUESTS,

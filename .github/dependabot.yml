@@ -9,9 +9,12 @@ updates:
     groups:
       backend:
         update-types: [minor, patch]
-    # O NestJS 12 só funciona como ESM: a migração é manual
     ignore:
+      # O NestJS 12 só funciona como ESM: a migração é manual
       - dependency-name: '@nestjs/*'
+        update-types: [version-update:semver-major]
+      # O TypeScript 7 (compilador em Go) ainda não funciona com o ts-jest e o ts-node, usados pelos testes e pelo npm run dev
+      - dependency-name: typescript
         update-types: [version-update:semver-major]
 
   - package-ecosystem: npm

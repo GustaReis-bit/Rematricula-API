@@ -66,6 +66,14 @@ describe('Autenticação e permissões', () => {
     expect(await origem('https://outro.teste')).toBeUndefined();
   });
 
+  it('responde com os cabeçalhos de segurança', async () => {
+    const { headers } = await amb.req('get', '/status');
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    expect(headers['x-frame-options']).toBe('SAMEORIGIN');
+    expect(headers['strict-transport-security']).toContain('max-age=');
+    expect(headers['x-powered-by']).toBeUndefined();
+  });
+
   describe('token', () => {
     it('é exigido nas rotas', () => amb.req('get', '/cursos').expect(401));
 

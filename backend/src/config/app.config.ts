@@ -1,15 +1,18 @@
 import { ClassSerializerInterceptor, INestApplication, ValidationPipe } from '@nestjs/common';
 import type { Request } from 'express';
+import helmet from 'helmet';
 import { ConfigService } from '@nestjs/config';
 import { HttpAdapterHost, Reflector } from '@nestjs/core';
 import { DatabaseUnavailableFilter } from '../common/filters/database-unavailable.filter';
 import { TypeOrmExceptionFilter } from '../common/filters/typeorm-exception.filter';
 import { origensPermitidas } from './env.validation';
 
-/** CORS, proxy, validação, serialização e tratamento de erros. Usado pela API e pelos testes, para os dois se comportarem igual. */
+/** Cabeçalhos de segurança, CORS, proxy, validação, serialização e tratamento de erros. Usado pela API e pelos testes, para os dois se comportarem igual. */
 export function configurarApp(app: INestApplication) {
   const config = app.get(ConfigService);
 
+  // Cabeçalhos de segurança (nosniff, HSTS, bloqueio de iframe, CSP...). A página do Swagger funciona com o padrão.
+  app.use(helmet());
   app.enableCors({ origin: origensPermitidas(config.get<string>('CORS_ORIGIN')) });
   // Atrás de um proxy, o IP do visitante vem no cabeçalho X-Forwarded-For. O limite de login depende dele,
   // e um número maior que o real deixaria o visitante inventar o próprio IP.

@@ -1,0 +1,28 @@
+# Abre PRs de atualização de dependências uma vez por mês, agrupadas, para não encher de PRs.
+# Correções de segurança chegam assim que saem, fora do agendamento.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /backend
+    schedule:
+      interval: monthly
+    groups:
+      backend:
+        update-types: [minor, patch]
+    # O NestJS 12 só funciona como ESM: a migração é manual
+    ignore:
+      - dependency-name: '@nestjs/*'
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+    groups:
+      frontend:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

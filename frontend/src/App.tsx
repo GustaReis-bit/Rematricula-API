@@ -17,6 +17,7 @@ import { ComprovantePage } from './pages/aluno/ComprovantePage'
 import { HistoricoPage } from './pages/aluno/HistoricoPage'
 import { RematriculaPage } from './pages/aluno/RematriculaPage'
 import { LoginPage } from './pages/LoginPage'
+import { NaoEncontradoPage } from './pages/NaoEncontradoPage'
 import { PerfilPage } from './pages/PerfilPage'
 
 /** "/" leva cada perfil para a sua área. */
@@ -29,6 +30,7 @@ function Inicio() {
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<Inicio />} />
       <Route path="/login" element={<LoginPage />} />
 
       <Route element={<RotaProtegida perfil="aluno" />}>
@@ -56,7 +58,7 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route path="*" element={<Inicio />} />
+      <Route path="*" element={<NaoEncontradoPage />} />
     </Routes>
   )
 }

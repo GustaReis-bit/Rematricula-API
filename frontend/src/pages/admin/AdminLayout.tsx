@@ -1,4 +1,4 @@
-import { BookOpen, CalendarRange, GraduationCap, LayoutDashboard, Library, LogOut, ShieldCheck, UserRound, Users } from 'lucide-react'
+import { BookOpen, CalendarRange, History, GraduationCap, LayoutDashboard, Library, LogOut, ShieldCheck, UserRound, Users } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import { BotaoTema } from '../../components/BotaoTema'
 import { Logo } from '../../components/Logo'
@@ -14,6 +14,7 @@ const MENU = [
   { to: '/admin/turmas', rotulo: 'Turmas', icone: Library },
   { to: '/admin/alunos', rotulo: 'Alunos', icone: Users },
   { to: '/admin/administradores', rotulo: 'Administradores', icone: ShieldCheck },
+  { to: '/admin/atividades', rotulo: 'Atividades', icone: History },
   { to: '/admin/perfil', rotulo: 'Meu perfil', icone: UserRound },
 ]
 

@@ -93,6 +93,8 @@ Em desenvolvimento elas continuam funcionando, para os dados de demonstração. 
 
 **Importação de alunos.** O admin pode cadastrar vários alunos de uma planilha (`POST /alunos/importar`). Se alguma linha tiver erro (e-mail inválido ou já cadastrado, RA repetido, curso inexistente...), nada é gravado e a resposta diz a linha de cada erro. Os importados não recebem senha conhecida: com `enviarConvite`, cada um recebe por e-mail um link de 7 dias para criar a própria senha. Depois disso, ou sem o convite, vale o "Esqueci minha senha".
 
+**Registro de atividades.** Toda alteração feita por alguém logado (criar, editar, excluir, matricular, lançar resultado, trocar a senha...) fica registrada na tabela `auditoria`: quem fez, quando, a rota, os dados enviados e um resumo do que mudou. Senhas e códigos de acesso nunca são guardados, e listas grandes (como a planilha da importação) viram só a quantidade. Consultas, pedidos sem login e pedidos recusados ficam de fora. O admin vê tudo em `GET /auditoria` (no site, em **Atividades**).
+
 Depois de **5 senhas incorretas** seguidas, o login daquele e-mail fica bloqueado por 15 minutos para aquele IP (resposta `429`). Acertar a senha zera a contagem. A contagem fica em memória: reiniciar a API a limpa.
 
 ---
@@ -152,6 +154,7 @@ Só matrículas `MATRICULADO` podem ser canceladas. O aluno cancela apenas com a
 | GET | `/lista-espera/me` | aluno | Filas em que o aluno está, com a posição em cada uma |
 | DELETE | `/lista-espera/:turmaId` | aluno | Sai da fila |
 | GET | `/lista-espera/turma/:turmaId` | admin | Fila de uma turma, na ordem em que as vagas serão oferecidas |
+| GET | `/auditoria` | admin | Registro de atividades, do mais recente ao mais antigo. Filtros `busca` (nome ou e-mail de quem fez), `area` (ex.: `matriculas`) e `pagina` |
 
 Códigos de resposta: `400` dados inválidos ou regra violada · `401` sem token ou token inválido · `403` sem permissão · `404` não encontrado · `409` conflito (duplicado, sem vagas, choque de horário, limite de carga horária, registro com vínculos).
 
@@ -193,7 +196,8 @@ src/
     ├── auth/                   # login e estratégia JWT
     ├── usuario/                # credenciais (admin e aluno) + /admins
     ├── aluno/ · curso/ · disciplina/ · prerequisito/ · turma/
-    └── matricula/              # regras de rematrícula
+    ├── matricula/              # regras de rematrícula e lista de espera
+    └── auditoria/              # registro de atividades (interceptor global)
 ```
 
 ### Modelo de dados

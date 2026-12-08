@@ -11,9 +11,9 @@ import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, FindOptionsWhere, Repository } from 'typeorm';
 import { Role } from '../../common/enums/role.enum';
 import { AuthUser } from '../../common/interfaces/auth-user.interface';
-import { origensPermitidas } from '../../config/env.validation';
 import { Aluno } from '../aluno/aluno.entity';
 import { EmailService } from '../email/email.service';
+import { enderecoDoSite } from '../email/html';
 import { PeriodoService } from '../periodo/periodo.service';
 import { PreRequisito } from '../prerequisito/prerequisito.entity';
 import { Turma } from '../turma/turma.entity';
@@ -169,9 +169,7 @@ export class MatriculaService {
 
   private async avisarResultado(matricula: Matricula) {
     try {
-      const origens = origensPermitidas(this.config.get<string>('CORS_ORIGIN'));
-      const site = origens === '*' ? undefined : origens[0];
-      await this.email.enviar(emailDeResultado(matricula, site));
+      await this.email.enviar(emailDeResultado(matricula, enderecoDoSite(this.config)));
     } catch (erro) {
       this.logger.warn(`Não foi possível avisar o resultado da matrícula ${matricula.id}: ${(erro as Error).message}`);
     }

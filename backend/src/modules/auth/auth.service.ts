@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { createHash, randomBytes } from 'node:crypto';
+import { BadRequestException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -7,19 +8,33 @@ import { Role } from '../../common/enums/role.enum';
 import { ehSenhaDeExemplo } from '../../common/senhas-de-exemplo';
 import { AuthUser, JwtPayload } from '../../common/interfaces/auth-user.interface';
 import { Aluno } from '../aluno/aluno.entity';
+import { EmailService } from '../email/email.service';
+import { enderecoDoSite } from '../email/html';
 import { Usuario } from '../usuario/usuario.entity';
 import { UsuarioService } from '../usuario/usuario.service';
 import { AlterarSenhaDto } from './dto/alterar-senha.dto';
 import { LoginDto, LoginResponseDto } from './dto/login.dto';
+import { EsqueciSenhaDto, RedefinirSenhaDto } from './dto/redefinir-senha.dto';
+import { emailDeRedefinicao } from './email-redefinicao';
 import { TentativasService } from './tentativas.service';
+
+/** Por quanto tempo o link de "esqueci minha senha" vale. */
+export const VALIDADE_LINK_MINUTOS = 60;
+/** Intervalo mínimo entre dois e-mails de redefinição para a mesma conta (evita encher a caixa de alguém). */
+export const INTERVALO_ENTRE_LINKS_MS = 2 * 60 * 1000;
+
+const hashDoToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger('Auth');
+
   constructor(
     private readonly usuarioService: UsuarioService,
     private readonly jwtService: JwtService,
     private readonly config: ConfigService,
     private readonly tentativas: TentativasService,
+    private readonly email: EmailService,
     @InjectRepository(Aluno) private readonly alunoRepo: Repository<Aluno>,
   ) {}
 
@@ -79,6 +94,58 @@ export class AuthService {
     }
     const usuario = await this.usuarioService.update(usuarioId, { senha: dto.novaSenha });
     return this.emitirToken(usuario);
+  }
+
+  /**
+   * "Esqueci minha senha": envia um link de uso único por e-mail.
+   * A resposta é a mesma exista ou não a conta, e não espera o e-mail, para não revelar quais e-mails existem.
+   */
+  async esqueciSenha(dto: EsqueciSenhaDto, ip: string): Promise<void> {
+    // Todo pedido conta: no máximo 5 a cada 15 minutos por IP
+    await this.tentativas.executar(`esqueci:${ip}`, async () => null, 'Muitos pedidos de redefinição de senha');
+    void this.enviarLinkDeRedefinicao(dto.email).catch((erro: Error) =>
+      this.logger.warn(`Não foi possível enviar o link de redefinição: ${erro.message}`),
+    );
+  }
+
+  private async enviarLinkDeRedefinicao(email: string) {
+    const usuario = await this.usuarioService.findParaRedefinicao(email);
+    if (!usuario) return;
+
+    // Um link enviado há menos de 2 minutos ainda está a caminho: não manda outro
+    const enviadoEm = usuario.tokenRedefinicaoExpiraEm
+      ? usuario.tokenRedefinicaoExpiraEm.getTime() - VALIDADE_LINK_MINUTOS * 60_000
+      : 0;
+    if (Date.now() - enviadoEm < INTERVALO_ENTRE_LINKS_MS) return;
+
+    const site = enderecoDoSite(this.config);
+    if (!site) {
+      this.logger.warn('Sem CORS_ORIGIN com o endereço do site, não há como montar o link de redefinição de senha.');
+      return;
+    }
+
+    const token = randomBytes(32).toString('base64url');
+    await this.usuarioService.salvarTokenRedefinicao(
+      usuario.id,
+      hashDoToken(token),
+      new Date(Date.now() + VALIDADE_LINK_MINUTOS * 60_000),
+    );
+    const link = `${site}/redefinir-senha?token=${token}`;
+    const enviado = await this.email.enviar(emailDeRedefinicao(usuario.nome, usuario.email, link, VALIDADE_LINK_MINUTOS));
+    // Na sua máquina, sem o Resend configurado, o link aparece no terminal da API
+    if (!enviado && this.config.get<string>('NODE_ENV') !== 'production') {
+      this.logger.log(`Link de redefinição de senha para ${usuario.email}: ${link}`);
+    }
+  }
+
+  /** Troca a senha pelo link do e-mail. O link só vale uma vez, e as sessões abertas são encerradas. */
+  async redefinirSenha(dto: RedefinirSenhaDto): Promise<void> {
+    if (ehSenhaDeExemplo(dto.novaSenha)) {
+      throw new BadRequestException('Essa é uma senha de exemplo, que é pública. Escolha outra.');
+    }
+    const usuarioId = await this.usuarioService.consumirTokenRedefinicao(hashDoToken(dto.token));
+    if (!usuarioId) throw new BadRequestException('O link expirou ou já foi usado. Peça um novo.');
+    await this.usuarioService.update(usuarioId, { senha: dto.novaSenha });
   }
 
   /** Chamado pela JwtStrategy a cada requisição: o usuário ainda existe e a senha não mudou depois do token. */

@@ -84,6 +84,13 @@ Em desenvolvimento elas continuam funcionando, para os dados de demonstração. 
 
 **Trocar a senha encerra as sessões abertas.** Cada usuário tem uma versão de sessão (`versao_sessao`), que vai dentro do token e sobe a cada troca de senha, seja pelo próprio usuário (`PATCH /auth/senha`) ou pelo admin ao editar um aluno. Um token com a versão antiga recebe `401` com a mensagem "A senha foi alterada". Quem trocou a própria senha recebe um token novo na resposta e continua logado.
 
+**Esqueci minha senha.** Na tela de login, a pessoa informa o e-mail e recebe um link para criar uma senha nova (`POST /auth/esqueci-senha` e `POST /auth/redefinir-senha`):
+- o link vale por 1 hora e só pode ser usado uma vez. No banco fica só o hash SHA-256 dele;
+- a resposta é a mesma exista ou não a conta, para não revelar quais e-mails estão cadastrados;
+- no máximo 5 pedidos a cada 15 minutos por IP, e um e-mail a cada 2 minutos por conta;
+- criar a senha nova encerra as sessões abertas, e trocar a senha pelo perfil invalida um link pedido antes;
+- o link usa o primeiro endereço do `CORS_ORIGIN`. Sem `RESEND_API_KEY`, fora de produção, ele aparece no terminal da API.
+
 Depois de **5 senhas incorretas** seguidas, o login daquele e-mail fica bloqueado por 15 minutos para aquele IP (resposta `429`). Acertar a senha zera a contagem. A contagem fica em memória: reiniciar a API a limpa.
 
 ---
@@ -113,6 +120,8 @@ Só matrículas `MATRICULADO` podem ser canceladas. O aluno cancela apenas com a
 | POST | `/auth/login` | público | Login, retorna `access_token` |
 | GET | `/auth/me` | todos | Dados do token |
 | PATCH | `/auth/senha` | todos | Troca a própria senha (exige a atual), encerra as outras sessões e retorna um `access_token` novo |
+| POST | `/auth/esqueci-senha` | público | Envia por e-mail o link para criar uma senha nova. Responde `202` exista ou não a conta |
+| POST | `/auth/redefinir-senha` | público | `{ token, novaSenha }`: cria a senha nova com o link do e-mail (`204`) |
 | POST · GET | `/admins` | admin | Cadastra ou lista administradores |
 | DELETE | `/admins/:id` | admin | Remove um administrador. Não remove a própria conta nem o último admin, e o acesso do removido acaba na hora |
 | GET | `/alunos/me` | aluno | Dados do aluno logado |

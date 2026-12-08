@@ -16,9 +16,11 @@ import { AlunoLayout } from './pages/aluno/AlunoLayout'
 import { ComprovantePage } from './pages/aluno/ComprovantePage'
 import { HistoricoPage } from './pages/aluno/HistoricoPage'
 import { RematriculaPage } from './pages/aluno/RematriculaPage'
+import { EsqueciSenhaPage } from './pages/EsqueciSenhaPage'
 import { LoginPage } from './pages/LoginPage'
 import { NaoEncontradoPage } from './pages/NaoEncontradoPage'
 import { PerfilPage } from './pages/PerfilPage'
+import { RedefinirSenhaPage } from './pages/RedefinirSenhaPage'
 
 /** "/" leva cada perfil para a sua área. */
 function Inicio() {
@@ -32,6 +34,8 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Inicio />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
+      <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
 
       <Route element={<RotaProtegida perfil="aluno" />}>
         <Route path="/aluno" element={<AlunoLayout />}>

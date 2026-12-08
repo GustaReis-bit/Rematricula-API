@@ -68,8 +68,21 @@ describe('avaliarTurma', () => {
     expect(avaliarTurma(alvo, [matricula(turma(1), 'APROVADO')], exige, ABERTA).tipo).toBe('disponivel')
   })
 
-  it('avisa quando não há vagas', () => {
-    expect(avaliarTurma(turma(1, { vagasDisponiveis: 0 }), [], [], ABERTA).tipo).toBe('sem-vagas')
+  it('turma lotada: oferece a lista de espera só durante a rematrícula', () => {
+    const lotada = turma(1, { vagasDisponiveis: 0 })
+    expect(avaliarTurma(lotada, [], [], ABERTA)).toEqual({ tipo: 'sem-vagas', podeEsperar: true })
+    expect(avaliarTurma(lotada, [], [], FECHADA)).toEqual({ tipo: 'sem-vagas', podeEsperar: false })
+  })
+
+  it('turma lotada com choque de horário mostra o choque, que impede também a fila', () => {
+    const lotada = turma(2, { vagasDisponiveis: 0 })
+    expect(avaliarTurma(lotada, [matricula(turma(1), 'MATRICULADO')], [], ABERTA).tipo).toBe('choque')
+  })
+
+  it('quem está na fila vê a posição', () => {
+    const lotada = turma(1, { vagasDisponiveis: 0 })
+    const esperas = [{ id: 1, turma: lotada, criadoEm: '2026-01-01T00:00:00Z', posicao: 3 }]
+    expect(avaliarTurma(lotada, [], [], ABERTA, esperas)).toEqual({ tipo: 'na-espera', posicao: 3 })
   })
 
   it.each([

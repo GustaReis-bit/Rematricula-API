@@ -147,7 +147,8 @@ function FormTurma({ turma, periodoPadrao, onFechar }: { turma: Turma | null; pe
       const dados = { disciplinaId: Number(disciplinaId), professor, diaSemana, horaInicio, horaFim, periodoLetivo, vagas: Number(vagas) }
       return turma ? rest.atualizar('/turmas')({ id: turma.id, dados }) : rest.criar('/turmas')(dados)
     },
-    { sucesso: turma ? 'Turma atualizada' : 'Turma criada', invalida: ['turmas'] },
+    // Mais vagas chamam a lista de espera: matrículas e fila mudam também
+    { sucesso: turma ? 'Turma atualizada' : 'Turma criada', invalida: ['turmas', 'matriculas', 'lista-espera'] },
   )
 
   return (

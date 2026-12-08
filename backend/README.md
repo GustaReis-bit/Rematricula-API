@@ -107,6 +107,8 @@ Ao se matricular em uma turma, a API valida, nesta ordem:
 6. **Horário:** não pode haver choque com outra turma em curso no mesmo período, dia e faixa de horário.
 7. **Carga horária:** se o período tiver `cargaHorariaMaxima` (em horas), a soma das disciplinas em curso nele mais a nova não pode passar desse valor. Sem valor, não há limite. O aluno também fica travado durante a verificação, então dois pedidos dele ao mesmo tempo não furam o limite.
 
+**Lista de espera.** Numa turma lotada, o aluno pode entrar na fila (`POST /lista-espera`), desde que cumpra as outras regras e a rematrícula esteja aberta. Quando abre uma vaga, seja por um cancelamento ou porque o admin aumentou as vagas, o primeiro da fila que ainda puder cursar a turma é matriculado automaticamente e recebe um e-mail. Quem não pode mais (ex.: agora tem choque de horário) continua na fila, e a vaga vai para o próximo. Matricular-se em outra turma da disciplina tira o aluno das filas dela. Com a rematrícula fechada, ninguém é promovido: a fila espera.
+
 Ciclo de vida da matrícula: `MATRICULADO` → (admin lança) → `APROVADO` ou `REPROVADO`.
 Só matrículas `MATRICULADO` podem ser canceladas. O aluno cancela apenas com a rematrícula aberta; o admin pode cancelar a qualquer momento.
 
@@ -143,6 +145,10 @@ Só matrículas `MATRICULADO` podem ser canceladas. O aluno cancela apenas com a
 | GET | `/matriculas` | admin | Lista (`?alunoId=&turmaId=&situacao=&periodoLetivo=`) |
 | PATCH | `/matriculas/:id/situacao` | admin | Lança `APROVADO`, `REPROVADO` ou `MATRICULADO` |
 | DELETE | `/matriculas/:id` | aluno · admin | Cancela uma matrícula em curso |
+| POST | `/lista-espera` | aluno | `{ turmaId }`: entra na fila de uma turma lotada. Responde com a posição |
+| GET | `/lista-espera/me` | aluno | Filas em que o aluno está, com a posição em cada uma |
+| DELETE | `/lista-espera/:turmaId` | aluno | Sai da fila |
+| GET | `/lista-espera/turma/:turmaId` | admin | Fila de uma turma, na ordem em que as vagas serão oferecidas |
 
 Códigos de resposta: `400` dados inválidos ou regra violada · `401` sem token ou token inválido · `403` sem permissão · `404` não encontrado · `409` conflito (duplicado, sem vagas, choque de horário, limite de carga horária, registro com vínculos).
 

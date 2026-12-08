@@ -1,4 +1,4 @@
-import type { Disciplina, Matricula, PreRequisito, Turma } from './types'
+import type { Disciplina, Matricula, PosicaoNaEspera, PreRequisito, Turma } from './types'
 
 /**
  * Situação de uma turma para o aluno logado.
@@ -11,7 +11,8 @@ export type StatusTurma =
   | { tipo: 'cursando-outra'; turma: Turma }
   | { tipo: 'ja-cursou' }
   | { tipo: 'prerequisito'; pendentes: Disciplina[] }
-  | { tipo: 'sem-vagas' }
+  | { tipo: 'sem-vagas'; podeEsperar: boolean }
+  | { tipo: 'na-espera'; posicao: number }
   | { tipo: 'choque'; com: Turma }
   | { tipo: 'limite'; maximo: number; cursando: number }
   | { tipo: 'fechado' }
@@ -46,6 +47,7 @@ export function avaliarTurma(
   matriculas: Matricula[],
   prerequisitos: PreRequisito[],
   janela: JanelaRematricula,
+  esperas: PosicaoNaEspera[] = [],
 ): StatusTurma {
   const nestaTurma = matriculas.find((m) => m.turma.id === turma.id)
   if (nestaTurma?.situacao === 'MATRICULADO') {
@@ -66,7 +68,8 @@ export function avaliarTurma(
     .map((p) => p.requisito)
   if (pendentes.length > 0) return { tipo: 'prerequisito', pendentes }
 
-  if ((turma.vagasDisponiveis ?? 0) <= 0) return { tipo: 'sem-vagas' }
+  const naFila = esperas.find((e) => e.turma.id === turma.id)
+  if (naFila) return { tipo: 'na-espera', posicao: naFila.posicao }
 
   const conflito = matriculas.find((m) => m.situacao === 'MATRICULADO' && sobrepoe(m.turma, turma))
   if (conflito) return { tipo: 'choque', com: conflito.turma }
@@ -75,6 +78,11 @@ export function avaliarTurma(
   if (maximo && turma.periodoLetivo === janela.periodo) {
     const cursando = horasCursando(matriculas, turma.periodoLetivo)
     if (cursando + turma.disciplina.cargaHoraria > maximo) return { tipo: 'limite', maximo, cursando }
+  }
+
+  // Lotada, mas o aluno cumpre o resto: pode entrar na fila (só durante a rematrícula)
+  if ((turma.vagasDisponiveis ?? 0) <= 0) {
+    return { tipo: 'sem-vagas', podeEsperar: podeMexerNoPeriodo(turma.periodoLetivo, janela) }
   }
 
   // Tudo certo com o aluno, mas fora da rematrícula (período passado, futuro ou janela fechada)

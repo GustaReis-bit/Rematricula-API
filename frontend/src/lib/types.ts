@@ -92,3 +92,20 @@ export interface Matricula {
   dataMatricula: string
   atualizadoEm: string
 }
+
+/** Lugar do aluno logado na fila de uma turma lotada. */
+export interface PosicaoNaEspera {
+  id: number
+  turma: Turma
+  criadoEm: string
+  /** 1 = o próximo a ganhar a vaga */
+  posicao: number
+}
+
+/** Aluno na fila de uma turma (visão do admin). */
+export interface EsperaNaTurma {
+  id: number
+  aluno: Aluno
+  criadoEm: string
+  posicao: number
+}

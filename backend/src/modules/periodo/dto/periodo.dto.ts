@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
-import { IsBoolean, IsDateString, IsOptional, Matches } from 'class-validator';
+import { IsBoolean, IsDateString, IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
 import { PeriodoLetivo } from '../periodo-letivo.entity';
 
 export class CreatePeriodoDto {
@@ -14,6 +14,17 @@ export class CreatePeriodoDto {
   @ApiProperty({ example: '2026-02-10T23:59:59-03:00', description: 'Encerramento da rematrícula (ISO 8601)' })
   @IsDateString({}, { message: 'fimRematricula deve ser uma data ISO 8601' })
   fimRematricula: string;
+
+  @ApiPropertyOptional({
+    example: 360,
+    nullable: true,
+    description: 'Carga horária máxima por aluno no período, em horas. Vazio ou null = sem limite',
+  })
+  @IsOptional() // aceita também null, para tirar o limite
+  @IsInt({ message: 'cargaHorariaMaxima deve ser um número inteiro de horas' })
+  @Min(1, { message: 'cargaHorariaMaxima deve ser de pelo menos 1 hora' })
+  @Max(2000, { message: 'cargaHorariaMaxima deve ser de no máximo 2000 horas' })
+  cargaHorariaMaxima?: number | null;
 
   @ApiPropertyOptional({ default: false, description: 'Torna este o período atual (desmarca os demais)' })
   @IsOptional()

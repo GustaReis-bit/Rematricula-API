@@ -79,4 +79,21 @@ describe('avaliarTurma', () => {
   ] as const)('horário: %s', (_, dados, esperado) => {
     expect(avaliarTurma(turma(2, dados), [matricula(turma(1), 'MATRICULADO')], [], ABERTA).tipo).toBe(esperado)
   })
+
+  it('respeita a carga horária máxima do período, contando só o que está em curso nele', () => {
+    const cursando = [
+      matricula(turma(1, { diaSemana: 'SEGUNDA' }), 'MATRICULADO'),
+      matricula(turma(2, { diaSemana: 'TERCA' }), 'MATRICULADO'),
+      matricula(turma(3, { diaSemana: 'QUARTA' }), 'APROVADO'),
+      matricula(turma(4, { diaSemana: 'QUINTA', periodoLetivo: '2025.2' }), 'MATRICULADO'),
+    ]
+    const alvo = turma(5, outraHora)
+    expect(avaliarTurma(alvo, cursando, [], { ...ABERTA, cargaHorariaMaxima: 120 })).toEqual({
+      tipo: 'limite',
+      maximo: 120,
+      cursando: 120,
+    })
+    expect(avaliarTurma(alvo, cursando, [], { ...ABERTA, cargaHorariaMaxima: 180 }).tipo).toBe('disponivel')
+    expect(avaliarTurma(alvo, cursando, [], { ...ABERTA, cargaHorariaMaxima: null }).tipo).toBe('disponivel')
+  })
 })

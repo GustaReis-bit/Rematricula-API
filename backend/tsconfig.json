@@ -1,8 +1,11 @@
 {
   "compilerOptions": {
-    "module": "commonjs",
-    "target": "es2021",
-    "lib": ["es2021"],
+    "module": "node16",
+    "moduleResolution": "node16",
+    "target": "es2022",
+    "lib": ["es2022"],
+    // Mantém o jeito antigo de criar as propriedades das classes, do qual os decorators do NestJS e do TypeORM dependem
+    "useDefineForClassFields": false,
     "strict": true,
     "strictPropertyInitialization": false,
     "esModuleInterop": true,
@@ -11,8 +14,10 @@
     "skipLibCheck": true,
     "sourceMap": true,
     "outDir": "dist",
-    "baseUrl": "./",
-    "resolveJsonModule": true
+    "rootDir": "./",
+    "resolveJsonModule": true,
+    // Desde o TypeScript 6, os tipos de @types/* só entram quando listados
+    "types": ["node", "jest"]
   },
   "include": ["src/**/*", "test/**/*"],
   "exclude": ["node_modules", "dist"]

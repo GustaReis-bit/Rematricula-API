@@ -27,6 +27,7 @@ export class PeriodoService {
           codigo: dto.codigo,
           inicioRematricula: inicio,
           fimRematricula: fim,
+          cargaHorariaMaxima: dto.cargaHorariaMaxima ?? null,
           atual: dto.atual ?? false,
         }),
       );
@@ -56,6 +57,7 @@ export class PeriodoService {
       await manager.update(PeriodoLetivo, codigo, {
         inicioRematricula: inicio,
         fimRematricula: fim,
+        ...(dto.cargaHorariaMaxima !== undefined ? { cargaHorariaMaxima: dto.cargaHorariaMaxima } : {}),
         ...(dto.atual !== undefined ? { atual: dto.atual } : {}),
       });
     });
@@ -97,6 +99,7 @@ export class PeriodoService {
           : `A rematrícula de ${periodo.codigo} foi encerrada em ${formatarData(periodo.fimRematricula)}`,
       );
     }
+    return periodo;
   }
 
   private comStatus(periodo: PeriodoLetivo): PeriodoLetivo {

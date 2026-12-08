@@ -5,7 +5,16 @@ import { DIAS, DIA_LABEL } from '../../lib/format'
 import type { Matricula } from '../../lib/types'
 
 /** Grade semanal do aluno no período escolhido. */
-export function MinhaGrade({ matriculas, periodo }: { matriculas: Matricula[]; periodo: string }) {
+export function MinhaGrade({
+  matriculas,
+  periodo,
+  limite,
+}: {
+  matriculas: Matricula[]
+  periodo: string
+  /** Carga horária máxima do período, quando houver */
+  limite?: number | null
+}) {
   const cargaTotal = matriculas.reduce((soma, m) => soma + m.turma.disciplina.cargaHoraria, 0)
   const dias = DIAS.map((dia) => ({
     dia,
@@ -18,7 +27,7 @@ export function MinhaGrade({ matriculas, periodo }: { matriculas: Matricula[]; p
         <div>
           <h2 className="font-semibold text-slate-900">Minha grade · {periodo}</h2>
           <p className="text-sm text-slate-500">
-            {matriculas.length} disciplina{matriculas.length === 1 ? '' : 's'} · {cargaTotal}h
+            {matriculas.length} disciplina{matriculas.length === 1 ? '' : 's'} · {cargaTotal}h{limite ? ` (limite ${limite}h)` : ''}
           </p>
         </div>
         {matriculas.length > 0 && <LinkComprovante periodo={periodo} />}

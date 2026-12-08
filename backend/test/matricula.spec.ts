@@ -152,6 +152,46 @@ describe('Regras de matrícula', () => {
     });
   });
 
+  describe('carga horária máxima do período', () => {
+    const limitar = (cargaHorariaMaxima: number | null) =>
+      amb.req('patch', '/periodos/2026.1', amb.admin, { cargaHorariaMaxima }).expect(200);
+    afterEach(() => limitar(null));
+    // Disciplinas de 60h, cada turma num dia, para não haver choque de horário
+    const turmasEmDias = (...dias: string[]) => Promise.all(dias.map((diaSemana) => novaTurma({ diaSemana })));
+
+    it('recusa a matrícula que passaria do limite; cancelar libera de novo', async () => {
+      await limitar(120);
+      const { token } = await amb.aluno(cursoId);
+      const [a, b, c] = await turmasEmDias('SEGUNDA', 'TERCA', 'QUARTA');
+      const { body: primeira } = await amb.matricular(token, a.id).expect(201);
+      await amb.matricular(token, b.id).expect(201);
+
+      const r = await amb.matricular(token, c.id).expect(409);
+      expect(r.body.message).toBe(`Limite de carga horária do período: 120h. Você já tem 120h, e ${c.disciplina.codigo} soma 60h.`);
+
+      await amb.req('delete', `/matriculas/${primeira.id}`, token).expect(204);
+      await amb.matricular(token, c.id).expect(201);
+    });
+
+    it('dois pedidos do mesmo aluno ao mesmo tempo não furam o limite', async () => {
+      await limitar(60);
+      const { token } = await amb.aluno(cursoId);
+      const turmas = await turmasEmDias('SEGUNDA', 'TERCA', 'QUARTA');
+      const respostas = await Promise.all(turmas.map((t) => amb.matricular(token, t.id)));
+      expect(respostas.map((r) => r.status).sort()).toEqual([201, 409, 409]);
+    });
+
+    it('sem limite (null), não há restrição; o limite precisa ser de pelo menos 1h', async () => {
+      const { token } = await amb.aluno(cursoId);
+      for (const turma of await turmasEmDias('SEGUNDA', 'TERCA', 'QUARTA', 'QUINTA', 'SEXTA')) {
+        await amb.matricular(token, turma.id).expect(201);
+      }
+      await amb.req('patch', '/periodos/2026.1', amb.admin, { cargaHorariaMaxima: 0 }).expect(400);
+      const { body } = await amb.req('get', '/periodos/atual', token).expect(200);
+      expect(body.periodo.cargaHorariaMaxima).toBeNull();
+    });
+  });
+
   // Por último: altera o período usado pelos testes acima
   describe('janela de rematrícula', () => {
     const janela = (dados: object) => amb.req('patch', '/periodos/2026.1', amb.admin, dados).expect(200);

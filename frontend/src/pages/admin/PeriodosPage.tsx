@@ -54,7 +54,7 @@ export function PeriodosPage() {
           </Vazio>
         </Card>
       ) : (
-        <Tabela colunas={['Período', 'Janela de rematrícula', 'Situação', { rotulo: '', alinhar: 'direita' }]}>
+        <Tabela colunas={['Período', 'Janela de rematrícula', 'Limite por aluno', 'Situação', { rotulo: '', alinhar: 'direita' }]}>
           {periodos.data.map((p) => (
             <tr key={p.codigo}>
               <Td>
@@ -66,6 +66,7 @@ export function PeriodosPage() {
               <Td className="text-slate-600">
                 {dataHora(p.inicioRematricula)} → {dataHora(p.fimRematricula)}
               </Td>
+              <Td className="text-slate-600">{p.cargaHorariaMaxima ? `${p.cargaHorariaMaxima}h` : 'Sem limite'}</Td>
               <Td>
                 <SituacaoJanelaBadge situacao={p.situacaoJanela} />
               </Td>
@@ -115,10 +116,16 @@ function FormPeriodo({ periodo, onFechar }: { periodo: PeriodoLetivo | null; onF
   const [inicio, setInicio] = useState(periodo ? paraInputDataHora(periodo.inicioRematricula) : '')
   const [fim, setFim] = useState(periodo ? paraInputDataHora(periodo.fimRematricula) : '')
   const [atual, setAtual] = useState(periodo?.atual ?? true)
+  const [limite, setLimite] = useState(periodo?.cargaHorariaMaxima ? String(periodo.cargaHorariaMaxima) : '')
 
   const salvar = useAcao(
     () => {
-      const dados = { inicioRematricula: deInputDataHora(inicio), fimRematricula: deInputDataHora(fim), atual }
+      const dados = {
+        inicioRematricula: deInputDataHora(inicio),
+        fimRematricula: deInputDataHora(fim),
+        cargaHorariaMaxima: limite ? Number(limite) : null,
+        atual,
+      }
       return periodo ? rest.atualizar('/periodos')({ id: periodo.codigo, dados }) : rest.criar('/periodos')({ codigo, ...dados })
     },
     { sucesso: periodo ? 'Período atualizado' : 'Período criado', invalida: ['periodos', 'turmas'] },
@@ -137,6 +144,9 @@ function FormPeriodo({ periodo, onFechar }: { periodo: PeriodoLetivo | null; onF
           <input id="fim" type="datetime-local" required value={fim} onChange={(e) => setFim(e.target.value)} className={classeInput} />
         </Campo>
       </div>
+      <Campo rotulo="Carga horária máxima por aluno (horas)" htmlFor="limite" dica="Soma das disciplinas que cada aluno pode cursar no período. Deixe vazio para não limitar.">
+        <input id="limite" type="number" min={1} max={2000} step={1} inputMode="numeric" value={limite} onChange={(e) => setLimite(e.target.value)} placeholder="Sem limite" className={classeInput} />
+      </Campo>
       <label className="flex items-center gap-2 text-sm text-slate-700">
         <input type="checkbox" checked={atual} onChange={(e) => setAtual(e.target.checked)} className="size-4 rounded border-slate-300 text-brand-700" />
         Período atual (é nele que acontece a rematrícula)

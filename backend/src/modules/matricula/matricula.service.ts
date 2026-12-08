@@ -41,13 +41,21 @@ export class MatriculaService {
   async matricular(alunoId: number, turmaId: number) {
     const id = await this.dataSource.transaction(async (manager) => {
       const turma = await this.lockTurma(manager, turmaId);
+      // Trava também o aluno: dois pedidos dele ao mesmo tempo (em turmas diferentes) passam um de cada vez,
+      // e o segundo já enxerga o primeiro no limite de carga horária
+      await manager
+        .getRepository(Aluno)
+        .createQueryBuilder('a')
+        .setLock('pessimistic_write')
+        .where('a.id = :alunoId', { alunoId })
+        .getOne();
       const aluno = await manager.findOne(Aluno, { where: { id: alunoId }, relations: { curso: true } });
       if (!aluno) throw new NotFoundException('Aluno não encontrado');
 
       const disciplina = turma.disciplina;
 
       // 1. Turma do período atual, com a janela de rematrícula aberta
-      await this.periodoService.garantirRematriculaAberta(turma.periodoLetivo, manager);
+      const periodo = await this.periodoService.garantirRematriculaAberta(turma.periodoLetivo, manager);
 
       // 2. Disciplina do curso do aluno
       if (disciplina.curso.id !== aluno.curso.id) {
@@ -105,6 +113,19 @@ export class MatriculaService {
           `Choque de horário com ${conflito.turma.disciplina.codigo} ` +
             `(${conflito.turma.diaSemana} ${conflito.turma.horaInicio}-${conflito.turma.horaFim})`,
         );
+      }
+
+      // 7. Carga horária máxima do período
+      if (periodo.cargaHorariaMaxima) {
+        const cursando = historico
+          .filter((m) => m.situacao === SituacaoMatricula.MATRICULADO && m.turma.periodoLetivo === turma.periodoLetivo)
+          .reduce((soma, m) => soma + m.turma.disciplina.cargaHoraria, 0);
+        if (cursando + disciplina.cargaHoraria > periodo.cargaHorariaMaxima) {
+          throw new ConflictException(
+            `Limite de carga horária do período: ${periodo.cargaHorariaMaxima}h. ` +
+              `Você já tem ${cursando}h, e ${disciplina.codigo} soma ${disciplina.cargaHoraria}h.`,
+          );
+        }
       }
 
       const matricula = await manager.save(

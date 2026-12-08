@@ -90,6 +90,12 @@ function Motivo({ status }: { status: StatusTurma }) {
           {status.com.horaFim})
         </p>
       )
+    case 'limite':
+      return (
+        <p className="text-sm text-amber-700">
+          Passaria do limite de {status.maximo}h do período: você já tem {status.cursando}h
+        </p>
+      )
     case 'cursando-outra':
       return (
         <p className="text-sm text-sky-700">
@@ -136,6 +142,8 @@ function Acao({ status, onMatricular, onCancelar, matriculando, cancelando }: Om
       return <Badge tom="perigo">Sem vagas</Badge>
     case 'choque':
       return <Badge tom="aviso">Choque de horário</Badge>
+    case 'limite':
+      return <Badge tom="aviso">Limite de carga horária</Badge>
     case 'fechado':
       return <Badge>Fora da rematrícula</Badge>
   }

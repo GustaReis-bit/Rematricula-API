@@ -13,6 +13,7 @@ export type StatusTurma =
   | { tipo: 'prerequisito'; pendentes: Disciplina[] }
   | { tipo: 'sem-vagas' }
   | { tipo: 'choque'; com: Turma }
+  | { tipo: 'limite'; maximo: number; cursando: number }
   | { tipo: 'fechado' }
   | { tipo: 'disponivel' }
 
@@ -20,7 +21,15 @@ export type StatusTurma =
 export interface JanelaRematricula {
   periodo: string | null
   aberta: boolean
+  /** Carga horária máxima por aluno no período da rematrícula, em horas. null ou ausente = sem limite */
+  cargaHorariaMaxima?: number | null
 }
+
+/** Horas que o aluno está cursando no período. */
+export const horasCursando = (matriculas: Matricula[], periodoLetivo: string) =>
+  matriculas
+    .filter((m) => m.situacao === 'MATRICULADO' && m.turma.periodoLetivo === periodoLetivo)
+    .reduce((soma, m) => soma + m.turma.disciplina.cargaHoraria, 0)
 
 /** A rematrícula vale só para turmas do período atual, com a janela aberta. */
 export const podeMexerNoPeriodo = (periodoLetivo: string, janela: JanelaRematricula) =>
@@ -61,6 +70,12 @@ export function avaliarTurma(
 
   const conflito = matriculas.find((m) => m.situacao === 'MATRICULADO' && sobrepoe(m.turma, turma))
   if (conflito) return { tipo: 'choque', com: conflito.turma }
+
+  const maximo = janela.cargaHorariaMaxima
+  if (maximo && turma.periodoLetivo === janela.periodo) {
+    const cursando = horasCursando(matriculas, turma.periodoLetivo)
+    if (cursando + turma.disciplina.cargaHoraria > maximo) return { tipo: 'limite', maximo, cursando }
+  }
 
   // Tudo certo com o aluno, mas fora da rematrícula (período passado, futuro ou janela fechada)
   if (!podeMexerNoPeriodo(turma.periodoLetivo, janela)) return { tipo: 'fechado' }

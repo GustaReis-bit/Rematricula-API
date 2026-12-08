@@ -105,6 +105,7 @@ Ao se matricular em uma turma, a API valida, nesta ordem:
 4. **Pré-requisitos:** todas as disciplinas exigidas precisam estar com situação `APROVADO`.
 5. **Vagas:** a turma precisa ter vaga. A verificação usa um *lock* no banco, então dois alunos não conseguem ocupar a última vaga ao mesmo tempo.
 6. **Horário:** não pode haver choque com outra turma em curso no mesmo período, dia e faixa de horário.
+7. **Carga horária:** se o período tiver `cargaHorariaMaxima` (em horas), a soma das disciplinas em curso nele mais a nova não pode passar desse valor. Sem valor, não há limite. O aluno também fica travado durante a verificação, então dois pedidos dele ao mesmo tempo não furam o limite.
 
 Ciclo de vida da matrícula: `MATRICULADO` → (admin lança) → `APROVADO` ou `REPROVADO`.
 Só matrículas `MATRICULADO` podem ser canceladas. O aluno cancela apenas com a rematrícula aberta; o admin pode cancelar a qualquer momento.
@@ -143,7 +144,7 @@ Só matrículas `MATRICULADO` podem ser canceladas. O aluno cancela apenas com a
 | PATCH | `/matriculas/:id/situacao` | admin | Lança `APROVADO`, `REPROVADO` ou `MATRICULADO` |
 | DELETE | `/matriculas/:id` | aluno · admin | Cancela uma matrícula em curso |
 
-Códigos de resposta: `400` dados inválidos ou regra violada · `401` sem token ou token inválido · `403` sem permissão · `404` não encontrado · `409` conflito (duplicado, sem vagas, choque de horário, registro com vínculos).
+Códigos de resposta: `400` dados inválidos ou regra violada · `401` sem token ou token inválido · `403` sem permissão · `404` não encontrado · `409` conflito (duplicado, sem vagas, choque de horário, limite de carga horária, registro com vínculos).
 
 ---
 

@@ -33,6 +33,8 @@ export interface PeriodoLetivo {
   inicioRematricula: string
   fimRematricula: string
   atual: boolean
+  /** Carga horária máxima por aluno no período, em horas. null = sem limite */
+  cargaHorariaMaxima: number | null
   situacaoJanela: 'AGUARDANDO' | 'ABERTA' | 'ENCERRADA'
   rematriculaAberta: boolean
 }

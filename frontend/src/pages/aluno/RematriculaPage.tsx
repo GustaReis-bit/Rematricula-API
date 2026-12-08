@@ -21,12 +21,13 @@ const PRIORIDADE: Record<StatusTurma['tipo'], number> = {
   matriculado: 0,
   disponivel: 1,
   choque: 2,
-  'sem-vagas': 3,
-  prerequisito: 4,
-  'cursando-outra': 5,
-  fechado: 6,
-  'ja-cursou': 7,
-  aprovado: 8,
+  limite: 3,
+  'sem-vagas': 4,
+  prerequisito: 5,
+  'cursando-outra': 6,
+  fechado: 7,
+  'ja-cursou': 8,
+  aprovado: 9,
 }
 
 export function RematriculaPage() {
@@ -43,9 +44,10 @@ export function RematriculaPage() {
   const [soDisponiveis, setSoDisponiveis] = useState(false)
 
   const codigoAtual = periodoAtual.data?.periodo?.codigo ?? null
+  const cargaHorariaMaxima = periodoAtual.data?.periodo?.cargaHorariaMaxima ?? null
   const janela = useMemo(
-    () => ({ periodo: codigoAtual, aberta: periodoAtual.data?.rematriculaAberta ?? false }),
-    [codigoAtual, periodoAtual.data?.rematriculaAberta],
+    () => ({ periodo: codigoAtual, aberta: periodoAtual.data?.rematriculaAberta ?? false, cargaHorariaMaxima }),
+    [codigoAtual, periodoAtual.data?.rematriculaAberta, cargaHorariaMaxima],
   )
   // O período da rematrícula aparece mesmo sem turmas cadastradas ainda
   const periodos = useMemo(
@@ -152,7 +154,7 @@ export function RematriculaPage() {
         </section>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <MinhaGrade matriculas={grade} periodo={periodo} />
+          <MinhaGrade matriculas={grade} periodo={periodo} limite={periodo === codigoAtual ? cargaHorariaMaxima : null} />
         </aside>
       </div>
     </div>

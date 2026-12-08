@@ -25,6 +25,14 @@ export class PeriodoLetivo {
   @Column({ default: false })
   atual: boolean;
 
+  @ApiProperty({
+    example: 360,
+    nullable: true,
+    description: 'Carga horária máxima que cada aluno pode cursar no período, em horas. null = sem limite',
+  })
+  @Column({ name: 'carga_horaria_maxima', type: 'int', nullable: true })
+  cargaHorariaMaxima: number | null;
+
   /** Calculado pelo relógio do servidor: antes, durante ou depois da janela. */
   @ApiProperty({ enum: ['AGUARDANDO', 'ABERTA', 'ENCERRADA'], example: 'ABERTA' })
   situacaoJanela?: SituacaoJanela;

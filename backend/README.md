@@ -11,7 +11,7 @@ API REST para o processo de **rematrícula acadêmica**: cadastro de cursos, dis
 ## Como rodar
 
 ### 1. Pré-requisitos
-- Node.js 20.12+
+- Node.js 22.12+ (o CI usa o 24)
 - Um banco PostgreSQL. O projeto usa o **Supabase**, mas qualquer Postgres funciona.
 
 ### 2. Instalação

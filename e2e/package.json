@@ -1,6 +1,7 @@
 {
   "name": "rematricula-e2e",
   "private": true,
+  "license": "MIT",
   "description": "Testes ponta a ponta: API, banco e site de verdade, usados por um navegador",
   "type": "module",
   "scripts": {

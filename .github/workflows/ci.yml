@@ -1,4 +1,5 @@
-# Confere cada Pull Request (e a main depois do merge): tipos, lint, testes e build.
+# Confere cada Pull Request (e a main depois do merge): tipos, lint, testes com cobertura, build
+# e os testes ponta a ponta (API, banco e site de verdade, num navegador).
 name: CI
 
 on:
@@ -35,8 +36,11 @@ jobs:
         run: npm run typecheck
       - name: Subir banco de teste
         run: npm run test:db
-      - name: Testes
-        run: npm test
+      - name: Testes com cobertura
+        run: |
+          set -o pipefail
+          npm run test:cov | tee saida.txt
+          { echo '### Cobertura da API'; echo '```'; grep -E '^(Statements|Branches|Functions|Lines)' saida.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Build
         run: npm run build
 
@@ -58,7 +62,48 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
-      - name: Testes
-        run: npm test
+      - name: Testes com cobertura
+        run: |
+          set -o pipefail
+          npm run test:cov | tee saida.txt
+          { echo '### Cobertura do front-end'; echo '```'; grep -E '^(Statements|Branches|Functions|Lines)' saida.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Checar tipos e build
         run: npm run build
+
+  e2e:
+    name: Ponta a ponta
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+            e2e/package-lock.json
+      - name: Instalar dependências
+        run: |
+          npm ci --prefix backend
+          npm ci --prefix frontend
+          npm ci --prefix e2e
+      - name: Subir banco de teste
+        run: npm run test:db --prefix backend
+      - name: Instalar o navegador
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+      - name: Checar tipos
+        working-directory: e2e
+        run: npm run typecheck
+      - name: Testes ponta a ponta
+        working-directory: e2e
+        run: npx playwright test
+      # Em caso de falha: relatório com captura de tela e o passo a passo (trace) de cada teste
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: relatorio-e2e
+          path: e2e/playwright-report/
+          retention-days: 7

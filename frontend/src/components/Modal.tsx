@@ -42,7 +42,7 @@ export function Modal({ aberto, titulo, descricao, onFechar, children, largura =
 
   /** Tab no último item volta ao primeiro (e Shift+Tab no primeiro vai ao último): o foco não sai da janela. */
   function prenderFoco(e: KeyboardEvent) {
-    const focaveis = [...(painel.current?.querySelectorAll<HTMLElement>(FOCAVEIS) ?? [])].filter((el) => el.offsetParent !== null)
+    const focaveis = [...(painel.current?.querySelectorAll<HTMLElement>(FOCAVEIS) ?? [])].filter((el) => el.checkVisibility?.() ?? true)
     if (focaveis.length === 0) return
     const [primeiro, ultimo] = [focaveis[0], focaveis[focaveis.length - 1]]
     const dentro = painel.current?.contains(document.activeElement)

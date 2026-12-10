@@ -12,6 +12,7 @@
     "db:migrate": "npm run build && typeorm migration:run -d dist/database/data-source.js",
     "db:generate": "npm run build && typeorm migration:generate -p -d dist/database/data-source.js",
     "test": "jest --runInBand",
+    "test:cov": "jest --runInBand --coverage",
     "test:db": "docker compose -f docker-compose.test.yml up -d --wait",
     "test:db:stop": "docker compose -f docker-compose.test.yml down"
   },

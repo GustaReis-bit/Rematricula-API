@@ -51,9 +51,15 @@ Precisa do Docker, por causa do banco de teste:
 ```bash
 npm run test:db    # sobe o banco de teste
 npm test           # testes da API e do front
+npm run test:e2e   # ponta a ponta: API, banco e site de verdade, num navegador
 ```
 
-O GitHub Actions ([ci.yml](.github/workflows/ci.yml)) roda tipos, lint, testes e build em cada Pull Request.
+São três níveis:
+- **API** ([backend/test](backend/test)): cada rota com um banco Postgres real, incluindo concorrência (dois alunos disputando a última vaga) e permissões. Cobertura de ~94% (`npm run test:cov`).
+- **Front** ([frontend/src](frontend/src), arquivos `*.test.ts(x)`): regras da tela (elegibilidade, CSV, comprovante) e componentes (janela, botões, cartão da turma) com Testing Library.
+- **Ponta a ponta** ([e2e](e2e)): o Playwright recria um banco só para isso, sobe a API com os dados de demonstração e o site como vai para a Vercel, e usa o sistema como o aluno e o admin usariam: entrar, matricular, ver o choque de horário, entrar na lista de espera, cadastrar um curso. Também passa o [axe](https://github.com/dequelabs/axe-core) (acessibilidade, WCAG 2.1 AA) em todas as telas, nos dois temas, no computador e no celular. Na primeira vez, instale o navegador: `npx --prefix e2e playwright install chromium`.
+
+O GitHub Actions ([ci.yml](.github/workflows/ci.yml)) roda tipos, lint, testes com cobertura (com um mínimo que não pode cair), build e os testes ponta a ponta em cada Pull Request. Se um teste ponta a ponta falhar, o relatório com a captura de tela fica nos artefatos da execução.
 
 ## Deploy
 

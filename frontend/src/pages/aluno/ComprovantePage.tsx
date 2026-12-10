@@ -144,7 +144,8 @@ function Documento({
         Declaramos que o(a) aluno(a) acima tem matrícula nas disciplinas abaixo no período letivo {periodo}.
       </p>
 
-      <div className="mt-4 overflow-x-auto">
+      {/* Focável: no celular a tabela rola para o lado, e quem usa teclado precisa conseguir rolar também */}
+      <div className="mt-4 overflow-x-auto focus-visible:outline-2 focus-visible:outline-brand-600" tabIndex={0} aria-label={`Disciplinas de ${periodo}`}>
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-slate-300 text-left text-xs uppercase tracking-wide text-slate-500">

@@ -3,7 +3,7 @@
   "private": true,
   "description": "Sistema de rematrícula acadêmica — API (NestJS) + front-end (React)",
   "scripts": {
-    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "install:all": "npm --prefix backend install && npm --prefix frontend install && npm --prefix e2e install",
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
     "db:migrate": "npm --prefix backend run db:migrate",
@@ -11,6 +11,7 @@
     "build": "npm --prefix backend run build && npm --prefix frontend run build",
     "test:db": "npm --prefix backend run test:db",
     "test:db:stop": "npm --prefix backend run test:db:stop",
-    "test": "npm --prefix backend test && npm --prefix frontend test"
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "test:e2e": "npm --prefix e2e test"
   }
 }

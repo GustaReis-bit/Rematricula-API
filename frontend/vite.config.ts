@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
@@ -20,4 +21,16 @@ if (process.env.VERCEL) {
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: { port: 5173 },
+  test: {
+    // Os testes de tela (*.test.tsx) pedem o navegador simulado (jsdom) no topo do arquivo
+    setupFiles: ['./src/test/setup.ts'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx', 'src/vite-env.d.ts'],
+      reporter: ['text-summary', 'html'],
+      // Piso: a cobertura não pode cair sem ninguém perceber. As telas inteiras são testadas no e2e/.
+      thresholds: { statements: 20, branches: 20, functions: 12, lines: 20 },
+    },
+  },
 })

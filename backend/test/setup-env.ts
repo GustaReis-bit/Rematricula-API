@@ -24,4 +24,5 @@ Object.assign(process.env, {
   JWT_EXPIRES_IN: '1h',
   ADMIN_EMAIL: 'admin@teste.com',
   ADMIN_PASSWORD: 'Admin@12345',
+  ALERTA_EMAIL: 'alertas@teste.com',
 });

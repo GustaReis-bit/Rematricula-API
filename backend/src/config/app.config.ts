@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { HttpAdapterHost, Reflector } from '@nestjs/core';
 import { DatabaseUnavailableFilter } from '../common/filters/database-unavailable.filter';
 import { TypeOrmExceptionFilter } from '../common/filters/typeorm-exception.filter';
+import { AlertaService } from '../modules/monitoramento/alerta.service';
 import { origensPermitidas } from './env.validation';
 
 /** Cabeçalhos de segurança, CORS, proxy, validação, serialização e tratamento de erros. Usado pela API e pelos testes, para os dois se comportarem igual. */
@@ -30,8 +31,8 @@ export function configurarApp(app: INestApplication) {
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
   // O filtro "pega-tudo" vem primeiro; o específico de QueryFailedError tem prioridade sobre ele
   app.useGlobalFilters(
-    new DatabaseUnavailableFilter(app.get(HttpAdapterHost).httpAdapter),
-    new TypeOrmExceptionFilter(),
+    new DatabaseUnavailableFilter(app.get(HttpAdapterHost).httpAdapter, app.get(AlertaService)),
+    new TypeOrmExceptionFilter(app.get(AlertaService)),
   );
 }
 

@@ -1,6 +1,7 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpStatus, Logger } from '@nestjs/common';
-import { Response } from 'express';
+import { ArgumentsHost, Catch, ExceptionFilter, HttpStatus } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { QueryFailedError } from 'typeorm';
+import { AlertaService } from '../../modules/monitoramento/alerta.service';
 
 /**
  * Converte erros do Postgres em respostas HTTP adequadas,
@@ -8,7 +9,7 @@ import { QueryFailedError } from 'typeorm';
  */
 @Catch(QueryFailedError)
 export class TypeOrmExceptionFilter implements ExceptionFilter {
-  private readonly logger = new Logger(TypeOrmExceptionFilter.name);
+  constructor(private readonly alerta: AlertaService) {}
 
   catch(exception: QueryFailedError, host: ArgumentsHost) {
     const res = host.switchToHttp().getResponse<Response>();
@@ -32,8 +33,10 @@ export class TypeOrmExceptionFilter implements ExceptionFilter {
         status = HttpStatus.BAD_REQUEST;
         message = 'Dados inválidos para o banco de dados';
         break;
-      default:
-        this.logger.error(exception.message, exception.stack);
+      default: {
+        const req = host.switchToHttp().getRequest<Request>();
+        this.alerta.registrar('erro', exception, { metodo: req.method, caminho: req.originalUrl?.split('?')[0] });
+      }
     }
 
     res.status(status).json({

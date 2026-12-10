@@ -28,6 +28,10 @@ export function validateEnv(config: Record<string, unknown>) {
     throw new Error('CLIENT_IP_HEADER deve ser o nome de um cabeçalho, como cf-connecting-ip.');
   }
 
+  if (config.ALERTA_EMAIL && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(config.ALERTA_EMAIL))) {
+    throw new Error('ALERTA_EMAIL deve ser um e-mail, para onde vão os avisos de erro da API.');
+  }
+
   if (config.NODE_ENV === 'production') validarProducao(config);
 
   return config;

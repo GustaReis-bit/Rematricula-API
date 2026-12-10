@@ -6,6 +6,7 @@ import { podeMexerNoPeriodo, type JanelaRematricula } from '../../lib/elegibilid
 import { data, horario, ordenarPeriodos, periodoExtenso, SITUACAO_LABEL } from '../../lib/format'
 import type { Matricula, SituacaoMatricula } from '../../lib/types'
 import { LinkComprovante } from './MinhaGrade'
+import { useTituloDaPagina } from '../../hooks/useTituloDaPagina'
 
 const TOM_SITUACAO: Record<SituacaoMatricula, 'info' | 'sucesso' | 'perigo'> = {
   MATRICULADO: 'info',
@@ -14,6 +15,7 @@ const TOM_SITUACAO: Record<SituacaoMatricula, 'info' | 'sucesso' | 'perigo'> = {
 }
 
 export function HistoricoPage() {
+  useTituloDaPagina('Histórico')
   const matriculas = useMinhasMatriculas()
   const cancelar = useCancelarMatricula()
   const periodoAtual = usePeriodoAtual()
@@ -99,16 +101,19 @@ function Periodo({
         </div>
         <LinkComprovante periodo={periodo} />
       </div>
-      <div className="overflow-x-auto">
+      {/* Focável: no celular a tabela rola para o lado, e quem usa teclado precisa conseguir rolar também */}
+      <div className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-brand-600" tabIndex={0} aria-label={`Disciplinas de ${periodo}`}>
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-slate-400">
-              <th className="px-5 py-2 font-medium">Disciplina</th>
-              <th className="px-5 py-2 font-medium">Turma</th>
-              <th className="px-5 py-2 font-medium">Carga</th>
-              <th className="px-5 py-2 font-medium">Matrícula</th>
-              <th className="px-5 py-2 font-medium">Situação</th>
-              <th className="px-5 py-2" />
+            <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <th scope="col" className="px-5 py-2 font-medium">Disciplina</th>
+              <th scope="col" className="px-5 py-2 font-medium">Turma</th>
+              <th scope="col" className="px-5 py-2 font-medium">Carga</th>
+              <th scope="col" className="px-5 py-2 font-medium">Matrícula</th>
+              <th scope="col" className="px-5 py-2 font-medium">Situação</th>
+              <th scope="col" className="px-5 py-2">
+                <span className="sr-only">Ações</span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">

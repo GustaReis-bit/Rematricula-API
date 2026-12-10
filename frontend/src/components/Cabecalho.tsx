@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
+import { useTituloDaPagina } from '../hooks/useTituloDaPagina'
 
 /** Título da página com descrição e ações à direita. */
 export function Cabecalho({ titulo, descricao, acoes }: { titulo: string; descricao?: ReactNode; acoes?: ReactNode }) {
+  useTituloDaPagina(titulo)
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>

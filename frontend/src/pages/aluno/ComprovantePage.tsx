@@ -134,7 +134,7 @@ function Documento({
       <dl className="mt-6 grid gap-x-8 gap-y-3 sm:grid-cols-2 print:grid-cols-2">
         {dados.map(({ rotulo, valor }) => (
           <div key={rotulo}>
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">{rotulo}</dt>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{rotulo}</dt>
             <dd className="text-sm font-medium text-slate-900">{valor}</dd>
           </div>
         ))}

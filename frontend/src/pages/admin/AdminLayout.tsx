@@ -1,5 +1,6 @@
 import { BookOpen, CalendarRange, History, GraduationCap, LayoutDashboard, Library, LogOut, ShieldCheck, UserRound, Users } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink } from 'react-router'
+import { AreaDoConteudo, PularParaConteudo } from '../../components/AreaDoConteudo'
 import { BotaoTema } from '../../components/BotaoTema'
 import { Logo } from '../../components/Logo'
 import { Button } from '../../components/ui'
@@ -29,6 +30,7 @@ export function AdminLayout() {
 
   return (
     <div className="min-h-screen lg:flex">
+      <PularParaConteudo />
       {/* Menu lateral (no celular vira uma barra no topo) */}
       <aside className="border-b border-slate-200 bg-superficie lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col lg:border-b-0 lg:border-r">
         <div className="flex h-16 items-center justify-between px-4 lg:px-5">
@@ -41,10 +43,10 @@ export function AdminLayout() {
             <span className="rounded-md bg-brand-800 px-2 py-0.5 text-xs font-medium text-white">Admin</span>
           </div>
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible lg:pb-0 lg:pt-2">
+        <nav aria-label="Menu do painel" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible lg:pb-0 lg:pt-2">
           {MENU.map(({ to, rotulo, icone: Icone, fim }) => (
             <NavLink key={to} to={to} end={fim} className={link}>
-              <Icone className="size-4" />
+              <Icone className="size-4" aria-hidden />
               {rotulo}
             </NavLink>
           ))}
@@ -61,16 +63,14 @@ export function AdminLayout() {
         </div>
       </aside>
 
-      <main className="flex-1 lg:pl-64">
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="mb-4 flex justify-end lg:hidden">
-            <Button variante="ghost" tamanho="sm" icone={LogOut} onClick={logout}>
-              Sair
-            </Button>
-          </div>
-          <Outlet />
+      <div className="flex-1 lg:pl-64">
+        <div className="mx-auto flex max-w-6xl justify-end px-4 pt-8 sm:px-6 lg:hidden">
+          <Button variante="ghost" tamanho="sm" icone={LogOut} onClick={logout}>
+            Sair
+          </Button>
         </div>
-      </main>
+        <AreaDoConteudo className="mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-6 lg:px-8 lg:pt-8" />
+      </div>
     </div>
   )
 }

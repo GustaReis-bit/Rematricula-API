@@ -1,0 +1,27 @@
+# Confere a cada 30 minutos se o sistema publicado responde: a API, o banco (pela API) e o site.
+# Se falhar, o GitHub manda um e-mail para quem cuida do repositório (avisos de Actions agendadas que falham).
+# A API no plano gratuito do Render "dorme" sem uso: o primeiro pedido pode levar ~1 minuto, daí as novas tentativas.
+name: Monitoramento
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  API: https://rematricula-api.onrender.com
+  SITE: https://rematricula-api-p2q9.vercel.app
+
+jobs:
+  verificar:
+    name: Sistema no ar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: API e banco
+        run: curl --fail --silent --show-error --retry 4 --retry-delay 20 --retry-all-errors --max-time 90 "$API/status/banco"
+      - name: Site
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 10 --retry-all-errors --max-time 30 "$SITE/" | grep -q 'id="root"'

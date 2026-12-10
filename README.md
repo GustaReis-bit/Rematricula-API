@@ -75,6 +75,25 @@ A API roda no **Render** ([render.yaml](render.yaml)) e o front na **Vercel** ([
 
 No plano gratuito do Render, a API dorme após 15 minutos sem uso, e o primeiro acesso leva cerca de 1 minuto. O site avisa e espera.
 
+### Backup
+
+Uma Action ([backup.yml](.github/workflows/backup.yml)) faz o backup do banco todo dia às 03:00 e o guarda por 30 dias em *Actions → Backup do banco → (execução) → Artifacts*. Para ligar, crie dois segredos em *Settings → Secrets and variables → Actions*:
+- `BACKUP_DATABASE_URL`: a mesma `DATABASE_URL` do Render.
+- `BACKUP_SENHA`: uma senha longa (16+ caracteres). O repositório é público, e os artefatos podem ser baixados por qualquer pessoa logada no GitHub; por isso o arquivo é cifrado (AES-256) com essa senha. **Guarde-a fora do GitHub**: sem ela, o backup não abre.
+
+Para restaurar (precisa do Docker; o script pede para digitar RESTAURAR antes de apagar qualquer coisa):
+
+```bash
+BACKUP_SENHA='...' scripts/restaurar-backup.sh rematricula-AAAA-MM-DD-HHMM.dump.gpg 'postgres://destino'
+```
+
+Dica: restaure primeiro no banco local de teste (`npm run test:db`, URL `postgres://postgres:test@127.0.0.1:55433/rematricula_test`) para conferir o conteúdo. O backup também pode ser feito na sua máquina com `scripts/backup-banco.sh`.
+
+### Monitoramento
+
+- **Sistema no ar:** a cada 30 minutos, uma Action ([monitoramento.yml](.github/workflows/monitoramento.yml)) confere a API, o banco (`/status/banco`) e o site. Se falhar, o GitHub manda um e-mail para você.
+- **Erros da API:** todo erro inesperado (500) ou banco fora do ar vai para o log do Render com os detalhes. Com `ALERTA_EMAIL` (e o `RESEND_API_KEY`) definidos no Render, também chega um e-mail, no máximo um por tipo de erro a cada 15 minutos. Erros esperados (dados inválidos, sem permissão, não encontrado) não geram aviso.
+
 ---
 
 ## Funcionalidades
@@ -137,6 +156,8 @@ Telas com os dados de demonstração (`npm run seed:demo`).
 .
 ├── backend/     # API NestJS (src/, scripts/seed-demo.mjs)
 ├── docs/        # capturas de tela usadas neste README
+├── e2e/         # testes ponta a ponta (Playwright)
 ├── frontend/    # React + Vite (src/pages, src/lib, src/hooks)
-└── package.json # atalhos para rodar os dois projetos a partir da raiz
+├── scripts/     # backup e restauração do banco
+└── package.json # atalhos para rodar os projetos a partir da raiz
 ```

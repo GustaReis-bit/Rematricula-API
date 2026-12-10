@@ -1,0 +1,47 @@
+# Backup diário do banco de produção, cifrado, guardado por 30 dias nos artefatos desta Action.
+# Precisa de dois segredos do repositório (Settings → Secrets and variables → Actions):
+#   BACKUP_DATABASE_URL  a mesma DATABASE_URL usada pela API no Render
+#   BACKUP_SENHA         senha que cifra o arquivo (16+ caracteres). Sem ela, o backup não abre: guarde-a fora do GitHub.
+# Como restaurar: veja "Backup" no README.
+name: Backup do banco
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # todo dia às 03:00 de Brasília
+  workflow_dispatch: # e quando você pedir, em Actions → Backup do banco → Run workflow
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+
+jobs:
+  backup:
+    name: Backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Conferir os segredos
+        id: segredos
+        run: |
+          if [ -z "$BACKUP_DATABASE_URL" ] || [ -z "$BACKUP_SENHA" ]; then
+            echo "::warning::Backup não configurado: crie os segredos BACKUP_DATABASE_URL e BACKUP_SENHA (veja o README)."
+            echo "configurado=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configurado=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Fazer o backup
+        if: steps.segredos.outputs.configurado == 'true'
+        run: scripts/backup-banco.sh backup
+      - uses: actions/upload-artifact@v7
+        if: steps.segredos.outputs.configurado == 'true'
+        with:
+          name: backup-banco-${{ github.run_number }}
+          path: backup/*.dump.gpg
+          retention-days: 30
+          if-no-files-found: error

@@ -30,3 +30,6 @@ services:
         sync: false
       - key: CORS_ORIGIN
         sync: false
+      # Opcional: e-mail que recebe os avisos de erro inesperado da API (precisa do RESEND_API_KEY)
+      - key: ALERTA_EMAIL
+        sync: false

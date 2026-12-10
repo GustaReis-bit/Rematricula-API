@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/GustaReis-bit/Rematricula-API/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GustaReis-bit/Rematricula-API/actions/workflows/ci.yml)
 
-Sistema de **rematrícula acadêmica**: o aluno vê as turmas abertas do seu curso e monta a grade. O sistema verifica pré-requisitos, vagas e choques de horário.
+Sistema de **rematrícula acadêmica**: o aluno vê as turmas abertas do seu curso e monta a grade. O sistema verifica pré-requisitos, vagas, choques de horário e o limite de carga horária, e coloca o aluno na lista de espera das turmas lotadas. A secretaria cuida de tudo por um painel: períodos, cursos, turmas, alunos (inclusive por planilha), resultados e o registro de tudo o que foi alterado.
 
 **Site no ar:** https://rematricula-api-p2q9.vercel.app · **API:** https://rematricula-api.onrender.com/docs (Swagger)
 
@@ -19,7 +19,7 @@ Sistema de **rematrícula acadêmica**: o aluno vê as turmas abertas do seu cur
 
 ## Rodando tudo
 
-**Pré-requisitos:** Node.js 20.12+ e um banco PostgreSQL (o projeto usa o Supabase).
+**Pré-requisitos:** Node.js 22.12+ (o CI usa o 24), um banco PostgreSQL (o projeto usa o Supabase) e, para os testes, o Docker.
 
 ```bash
 # 1. Dependências dos dois projetos
@@ -99,23 +99,35 @@ Dica: restaure primeiro no banco local de teste (`npm run test:db`, URL `postgre
 ## Funcionalidades
 
 **Portal do aluno**
-- Login com redirecionamento por perfil
-- Rematrícula: turmas do curso por período, com vagas em tempo real e o status de cada turma (disponível, pré-requisito pendente, sem vagas, choque de horário, já aprovado...)
-- Matricular e cancelar com um clique; a grade semanal se monta ao lado
-- Histórico por período com resumo (aprovações, carga horária concluída)
+- Login com redirecionamento por perfil, e "Esqueci minha senha" com link por e-mail
+- Rematrícula: turmas do curso por período, com vagas em tempo real e o status de cada turma (disponível, pré-requisito pendente, sem vagas, choque de horário, limite de carga horária, já aprovado...), sempre com o motivo
+- Matricular e cancelar com um clique; a grade semanal se monta ao lado, com as horas do período
+- **Lista de espera** nas turmas lotadas: quando abre uma vaga, o primeiro da fila que ainda pode cursar é matriculado sozinho e recebe um e-mail
+- Histórico por período com resumo (aprovações, carga horária concluída) e e-mail quando sai um resultado
 - Comprovante de matrícula para imprimir ou salvar em PDF
 
 **Painel do administrador**
-- Períodos letivos com janela de rematrícula
+- Períodos letivos com janela de rematrícula e limite opcional de carga horária por aluno
 - Cadastro de cursos, disciplinas, pré-requisitos, turmas, alunos e administradores
+- **Importar alunos de uma planilha** (CSV do Excel): confere tudo antes, aponta a linha de cada erro, e cada aluno recebe um convite por e-mail para criar a senha
 - Lista de alunos paginada, com busca por nome, e-mail ou RA (sem diferenciar acentos)
-- Lançamento de resultados por turma (aprovar/reprovar, inclusive "aprovar todos")
+- Lançamento de resultados por turma (aprovar/reprovar, inclusive "aprovar todos") e fila de espera de cada turma
 - Exportação das matrículas em CSV, que o Excel abre direto
+- **Atividades**: quem alterou o quê e quando (sem nunca guardar senhas), com busca por pessoa e filtro por área
 - Painel inicial com a situação da rematrícula e as turmas mais procuradas
 
 **Para todos**
 - Modo escuro: segue o sistema ou a escolha feita no botão da lua
+- Acessível: todas as telas passam no [axe](https://github.com/dequelabs/axe-core) (WCAG 2.1 AA), funcionam só com o teclado e no celular
+- Rápido: cada tela é carregada só quando alguém a abre
+
+**Segurança**
+- Senhas com bcrypt, que nunca aparecem nas respostas nem no registro de atividades
+- Login bloqueado por 15 minutos depois de 5 senhas erradas (por e-mail e IP)
 - Trocar a senha encerra as sessões abertas em outros aparelhos
+- Em produção, as senhas de exemplo dos dados de demonstração precisam ser trocadas no primeiro acesso
+- Cabeçalhos de segurança na API (helmet) e no site (CSP), CORS só para o endereço do site e RLS ligado em todas as tabelas
+- Backup diário cifrado e aviso quando a API dá erro ou sai do ar (ver [Deploy](#deploy))
 
 Detalhes da API, regras de negócio e endpoints: [backend/README.md](backend/README.md).
 
@@ -131,8 +143,10 @@ Telas com os dados de demonstração (`npm run seed:demo`).
 | **Histórico** por período | **Painel** do administrador |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/capturas/comprovante-escuro.webp"><img src="docs/capturas/comprovante-claro.webp" alt="Comprovante de matrícula"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/capturas/alunos-admin-escuro.webp"><img src="docs/capturas/alunos-admin-claro.webp" alt="Lista de alunos com busca e paginação"></picture> |
 | **Comprovante** de matrícula | **Alunos**, com busca e paginação |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/capturas/login-escuro.webp"><img src="docs/capturas/login-claro.webp" alt="Tela de login"></picture> | |
-| **Login** | |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/capturas/login-escuro.webp"><img src="docs/capturas/login-claro.webp" alt="Tela de login"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/capturas/importar-alunos-escuro.webp"><img src="docs/capturas/importar-alunos-claro.webp" alt="Importação de alunos por planilha, com a prévia das linhas"></picture> |
+| **Login** | **Importar alunos** de uma planilha |
+| | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/capturas/atividades-admin-escuro.webp"><img src="docs/capturas/atividades-admin-claro.webp" alt="Registro de atividades: quem alterou o quê e quando"></picture> |
+| | **Atividades**: quem alterou o quê e quando |
 
 <details>
 <summary>Ver as mesmas telas no tema claro e no escuro</summary>
@@ -145,6 +159,8 @@ Telas com os dados de demonstração (`npm run seed:demo`).
 | ![painel-admin claro](docs/capturas/painel-admin-claro.webp) | ![painel-admin escuro](docs/capturas/painel-admin-escuro.webp) |
 | ![alunos-admin claro](docs/capturas/alunos-admin-claro.webp) | ![alunos-admin escuro](docs/capturas/alunos-admin-escuro.webp) |
 | ![login claro](docs/capturas/login-claro.webp) | ![login escuro](docs/capturas/login-escuro.webp) |
+| ![importar-alunos claro](docs/capturas/importar-alunos-claro.webp) | ![importar-alunos escuro](docs/capturas/importar-alunos-escuro.webp) |
+| ![atividades-admin claro](docs/capturas/atividades-admin-claro.webp) | ![atividades-admin escuro](docs/capturas/atividades-admin-escuro.webp) |
 
 </details>
 
@@ -161,3 +177,7 @@ Telas com os dados de demonstração (`npm run seed:demo`).
 ├── scripts/     # backup e restauração do banco
 └── package.json # atalhos para rodar os projetos a partir da raiz
 ```
+
+## Licença
+
+[MIT](LICENSE): pode usar, copiar e modificar, desde que mantenha o aviso de copyright.

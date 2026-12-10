@@ -18,6 +18,7 @@ import { ordenarPeriodos, periodoExtenso } from '../../lib/format'
 import { AvisoRematricula } from './AvisoRematricula'
 import { MinhaGrade } from './MinhaGrade'
 import { TurmaCard } from './TurmaCard'
+import { useTituloDaPagina } from '../../hooks/useTituloDaPagina'
 
 /** Ordem na lista: primeiro o que o aluno já tem, depois o que pode escolher, depois o resto. */
 const PRIORIDADE: Record<StatusTurma['tipo'], number> = {
@@ -35,6 +36,7 @@ const PRIORIDADE: Record<StatusTurma['tipo'], number> = {
 }
 
 export function RematriculaPage() {
+  useTituloDaPagina('Rematrícula')
   const aluno = useAlunoLogado()
   const turmas = useTurmasDoCurso(aluno.data?.curso.id)
   const matriculas = useMinhasMatriculas()
@@ -116,13 +118,15 @@ export function RematriculaPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <section className="space-y-4">
+          <h2 className="sr-only">Turmas de {periodo}</h2>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
               <input
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar por código, disciplina ou professor"
+                aria-label="Buscar turmas por código, disciplina ou professor"
                 className="block w-full rounded-lg border-0 py-2 pl-9 pr-3 text-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-brand-600"
               />
             </div>

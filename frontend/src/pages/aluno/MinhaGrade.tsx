@@ -41,7 +41,7 @@ export function MinhaGrade({
         <ul className="divide-y divide-slate-100">
           {dias.map(({ dia, aulas }) => (
             <li key={dia} className="px-5 py-3">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{DIA_LABEL[dia]}</p>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{DIA_LABEL[dia]}</p>
               <ul className="space-y-2">
                 {aulas.map((m) => (
                   <li key={m.id} className="flex items-start gap-3">

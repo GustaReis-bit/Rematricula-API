@@ -2,6 +2,7 @@ import { CalendarCheck, ListChecks, ShieldCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { BotaoTema } from './BotaoTema'
 import { Logo } from './Logo'
+import { useTituloDaPagina } from '../hooks/useTituloDaPagina'
 
 const DESTAQUES = [
   { icone: ListChecks, texto: 'Veja as turmas abertas do seu curso e as vagas em tempo real' },
@@ -11,6 +12,7 @@ const DESTAQUES = [
 
 /** Moldura das telas de quem ainda não entrou: login, "esqueci minha senha" e "criar senha nova". */
 export function TelaDeEntrada({ titulo, subtitulo, children }: { titulo: string; subtitulo: string; children: ReactNode }) {
+  useTituloDaPagina(titulo)
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       {/* Painel institucional */}

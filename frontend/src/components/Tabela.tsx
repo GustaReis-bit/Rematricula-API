@@ -6,15 +6,16 @@ import { Card } from './ui'
 export function Tabela({ colunas, children }: { colunas: (string | { rotulo: string; alinhar?: 'direita' })[]; children: ReactNode }) {
   return (
     <Card className="overflow-hidden">
-      <div className="overflow-x-auto">
+      {/* Focável: no celular a tabela rola para o lado, e quem usa teclado precisa conseguir rolar também */}
+      <div className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-brand-600" tabIndex={0}>
         <table className="w-full text-sm">
           <thead className="bg-slate-50">
             <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
               {colunas.map((c, i) => {
                 const col = typeof c === 'string' ? { rotulo: c } : c
                 return (
-                  <th key={i} className={cx('px-4 py-3 font-medium', col.alinhar === 'direita' && 'text-right')}>
-                    {col.rotulo}
+                  <th key={i} scope="col" className={cx('px-4 py-3 font-medium', col.alinhar === 'direita' && 'text-right')}>
+                    {col.rotulo || <span className="sr-only">Ações</span>}
                   </th>
                 )
               })}

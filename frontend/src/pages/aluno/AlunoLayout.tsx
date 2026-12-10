@@ -1,5 +1,6 @@
 import { History, LogOut, NotebookPen, UserRound } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink } from 'react-router'
+import { AreaDoConteudo, PularParaConteudo } from '../../components/AreaDoConteudo'
 import { BotaoTema } from '../../components/BotaoTema'
 import { Logo } from '../../components/Logo'
 import { Button } from '../../components/ui'
@@ -19,10 +20,11 @@ export function AlunoLayout() {
 
   return (
     <div className="min-h-screen">
+      <PularParaConteudo />
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-superficie/90 backdrop-blur print:hidden">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
           <Logo />
-          <nav className="flex gap-1">
+          <nav aria-label="Menu do aluno" className="flex gap-1">
             {LINKS.map(({ to, rotulo, icone: Icone }) => (
               <NavLink
                 key={to}
@@ -34,8 +36,9 @@ export function AlunoLayout() {
                   )
                 }
               >
-                <Icone className="size-4" />
-                <span className="hidden sm:inline">{rotulo}</span>
+                <Icone className="size-4" aria-hidden />
+                {/* No celular só o ícone aparece, mas o leitor de tela continua lendo o nome */}
+                <span className="sr-only sm:not-sr-only">{rotulo}</span>
               </NavLink>
             ))}
           </nav>
@@ -51,15 +54,13 @@ export function AlunoLayout() {
             </div>
             <BotaoTema />
             <Button variante="ghost" tamanho="sm" icone={LogOut} onClick={logout} title="Sair">
-              <span className="hidden sm:inline">Sair</span>
+              <span className="sr-only sm:not-sr-only">Sair</span>
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 print:max-w-none print:p-0">
-        <Outlet />
-      </main>
+      <AreaDoConteudo className="mx-auto max-w-6xl px-4 py-8 sm:px-6 print:max-w-none print:p-0" />
     </div>
   )
 }

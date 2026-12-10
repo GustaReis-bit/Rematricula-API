@@ -20,6 +20,16 @@ const queryClient = new QueryClient({
   },
 })
 
+// Depois de um deploy, os arquivos antigos das páginas deixam de existir. Quem estava com o site aberto
+// recarrega uma vez para pegar a versão nova; se mesmo assim falhar, o erro aparece normalmente.
+window.addEventListener('vite:preloadError', (evento) => {
+  if (sessionStorage.getItem('recarregou-versao-nova')) return
+  sessionStorage.setItem('recarregou-versao-nova', '1')
+  evento.preventDefault()
+  window.location.reload()
+})
+window.addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('recarregou-versao-nova'), 10_000))
+
 // Começa a acordar a API já na abertura do site, enquanto a pessoa digita a senha
 void esperarApi()
 

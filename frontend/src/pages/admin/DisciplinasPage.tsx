@@ -72,7 +72,7 @@ export function DisciplinasPage() {
               <Td>
                 <button onClick={() => setRequisitosDe(d)} className="flex flex-wrap items-center gap-1 text-left">
                   {requisitos(d).length === 0 ? (
-                    <span className="text-slate-400 hover:text-brand-700">Nenhum · definir</span>
+                    <span className="text-slate-500 hover:text-brand-700">Nenhum · definir</span>
                   ) : (
                     requisitos(d).map((p) => <Badge key={p.id}>{p.requisito.codigo}</Badge>)
                   )}

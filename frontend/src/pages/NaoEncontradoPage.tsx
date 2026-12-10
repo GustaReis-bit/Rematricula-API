@@ -1,9 +1,11 @@
 import { ArrowLeft, SearchX } from 'lucide-react'
 import { Link } from 'react-router'
 import { Logo } from '../components/Logo'
+import { useTituloDaPagina } from '../hooks/useTituloDaPagina'
 
 /** Endereço que não existe: avisa em vez de levar a pessoa para outro lugar sem explicar. */
 export function NaoEncontradoPage() {
+  useTituloDaPagina('Página não encontrada')
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 px-6 text-center">
       <Logo />

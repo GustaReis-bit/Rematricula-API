@@ -33,7 +33,7 @@ export function TurmaCard({ turma, status, ...acoes }: Props) {
         <div className="flex flex-wrap items-center gap-2">
           <Badge tom="marca">{turma.disciplina.codigo}</Badge>
           <h3 className={cx('font-semibold', inativa ? 'text-slate-500' : 'text-slate-900')}>{turma.disciplina.nome}</h3>
-          <span className="text-xs text-slate-400">{turma.disciplina.cargaHoraria}h</span>
+          <span className="text-xs text-slate-500">{turma.disciplina.cargaHoraria}h</span>
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
           <span className="flex items-center gap-1.5">
